@@ -69,9 +69,9 @@
   .avatar svg{width:28px;height:28px}
   .playerbar .who{font-weight:700}
   .playerbar .who small{display:block;font-weight:500;color:var(--muted);font-size:12px}
-  .captured{margin-left:auto;font-size:22px;line-height:1;letter-spacing:-2px;min-height:24px;text-align:right}
-  .captured .cap-w{color:#fff;text-shadow:0 0 2px #3a2413,0 1px 2px #3a2413}
-  .captured .cap-b{color:#241407;text-shadow:0 1px 1px rgba(255,240,210,.5)}
+  .captured{margin-left:auto;line-height:1;min-height:24px;text-align:right}
+  .captured .cap{display:inline-block;width:21px;height:21px;margin-right:-5px;vertical-align:-5px}
+  .captured .cap:last-child{margin-right:0}
   .material{font-weight:700;color:var(--sage);font-size:14px;margin-left:6px}
 
   .board-frame{background:linear-gradient(145deg,#7c4a26,#5d3517);border-radius:18px;padding:10px;box-shadow:var(--shadow)}
@@ -79,10 +79,15 @@
   .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:100%}
   .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif;-webkit-tap-highlight-color:transparent}
   .sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
-  .sq .piece{font-size:clamp(30px,7.2vw,52px);line-height:1;pointer-events:none;transform:translateY(-1px)}
-  @media (min-width:901px){.sq .piece{font-size:52px}}
-  .sq .pw{color:#fffdf6;text-shadow:0 0 3px #40260f,0 2px 3px rgba(40,20,5,.65),-1px 0 1px #40260f,1px 0 1px #40260f}
-  .sq .pb{color:#201106;text-shadow:0 1px 2px rgba(255,235,200,.45)}
+  .sq .piece{width:88%;height:88%;line-height:1;pointer-events:none;display:block}
+  /* Drawn SVG pieces, never font glyphs: iOS renders the black pawn glyph
+     as a black emoji and ignores CSS color, which turned white pawns black. */
+  .piece-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1.5px rgba(40,20,5,.45))}
+  .pw{--pf:#fffaf0;--ps:#3a2413;--pd:#3a2413}
+  .pb{--pf:#241407;--ps:#f0dcb8;--pd:#f0dcb8}
+  .piece-svg .pf{fill:var(--pf);stroke:var(--ps);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .piece-svg .pd{fill:none;stroke:var(--pd);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .piece-svg .pc{fill:var(--pd);stroke:none}
   .sq .coord{position:absolute;font-size:10px;font-weight:700;pointer-events:none;opacity:.85;font-family:inherit}
   .sq .coord.file{right:3px;bottom:2px}.sq .coord.rank{left:3px;top:2px}
   .sq.light .coord{color:#9c6642}.sq.dark .coord{color:#eed9b0}
@@ -164,7 +169,8 @@
   .promo-box{background:var(--panel);border-radius:18px;padding:20px;text-align:center;box-shadow:var(--shadow);max-width:360px;width:100%}
   .promo-box h2{margin:0 0 14px;font-size:19px}
   .promo-row{display:flex;gap:10px;justify-content:center}
-  .promo-row button{font-size:44px;width:68px;height:68px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;line-height:1}
+  .promo-row button{width:68px;height:68px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;line-height:1;padding:7px}
+  .promo-row button .piece-svg{width:100%;height:100%}
   .promo-row button:hover{border-color:var(--accent)}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -355,7 +361,44 @@
 /* ---------- Chess engine: full legal moves, evaluation, search ---------- */
 var VAL = {p:100,n:320,b:330,r:500,q:900,k:20000};
 var PIECE_NAME = {p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
-var GLYPH = {k:"\u265A",q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"};
+/* Staunton-style pieces drawn as inline SVG (45x45, shared baseline at y=38).
+   .pf = body fill + outline, .pd = detail lines, .pc = detail dots; the
+   .pw/.pb classes set the colors, so white is cream with a dark outline and
+   black is near-black with a light outline on either square color. */
+var PIECE_SVG = {
+  p:'<path class="pf" d="M19.8 17.5h5.4l1.3 5.1h-8z"/>'
+    +'<circle class="pf" cx="22.5" cy="13.8" r="5.6"/>'
+    +'<path class="pf" d="M17 22.6h11l2.4 8.9H14.6z"/>'
+    +'<path class="pf" d="M12.8 31.5h19.4l1.6 6.5H11.2z"/>'
+    +'<path class="pd" d="M12.2 34.8h20.6"/>',
+  r:'<path class="pf" d="M12.5 8h6v4.6h8V8h6v10.5h-20z"/>'
+    +'<path class="pf" d="M15.5 18.5h14l1.6 11H13.9z"/>'
+    +'<path class="pf" d="M12.3 31.5h20.4l1.4 6.5H10.9z"/>'
+    +'<path class="pd" d="M12.5 15.3h20M12.2 34.8h20.6"/>',
+  n:'<path class="pf" d="M13 38l.5-7.8c.2-2.5 1.5-4.2 3.5-5.2L10.2 22.8c-1.4-.4-2-2-1.2-3.2l4.8-6.8c1.7-2.4 4-4.2 6.7-5.2l.5-2.8 4 3.4c4.8 2.2 7.8 6.8 8 12.8V38z"/>'
+    +'<path class="pd" d="M25.8 11.5c2.8 3 4.3 6.8 4.4 11.5M14.8 25.8c1.9 1.4 4.2 1.9 6.7 1.7M13 34.8h20"/>'
+    +'<circle class="pc" cx="18.6" cy="14.6" r="1.35"/>'
+    +'<circle class="pc" cx="12.1" cy="20.6" r="1"/>',
+  b:'<circle class="pf" cx="22.5" cy="8.3" r="2.6"/>'
+    +'<path class="pf" d="M22.5 10.8c5.3 5.2 8.3 9 8.3 13.8 0 4.6-3.7 7.2-8.3 7.2s-8.3-2.6-8.3-7.2c0-4.8 3-8.6 8.3-13.8z"/>'
+    +'<path class="pd" d="M19.2 17.4l6.6 6.6"/>'
+    +'<path class="pf" d="M14.8 32.5h15.4l1.8 5.5H13z"/>'
+    +'<path class="pd" d="M14.2 35.3h16.6"/>',
+  q:'<circle class="pf" cx="8.8" cy="11.5" r="2.5"/><circle class="pf" cx="15.8" cy="7.8" r="2.5"/>'
+    +'<circle class="pf" cx="22.5" cy="6.2" r="2.5"/><circle class="pf" cx="29.2" cy="7.8" r="2.5"/>'
+    +'<circle class="pf" cx="36.2" cy="11.5" r="2.5"/>'
+    +'<path class="pf" d="M8.8 13.2l5.8 8.3 1.6-10.7 6.3 8.2 6.3-8.2 1.6 10.7 5.8-8.3-2.8 15.3H11.6z"/>'
+    +'<path class="pf" d="M12.8 30.5h19.4l1.6 7.5H11.2z"/>'
+    +'<path class="pd" d="M15 25.3c4.5 2.3 10.5 2.3 15 0M12.2 34.3h20.6"/>',
+  k:'<path class="pf" d="M20.7 3.8h3.6v3.9h3.9v3.6h-3.9v4h-3.6v-4h-3.9V7.7h3.9z"/>'
+    +'<path class="pf" d="M13.8 17.2c2.8-1.9 5.7-2.8 8.7-2.8s5.9.9 8.7 2.8l1.9 11.3H11.9z"/>'
+    +'<path class="pf" d="M11.8 30.5h21.4l1.4 7.5H10.4z"/>'
+    +'<path class="pd" d="M16 21.3c3.8 2.7 9.2 2.7 13 0M16.6 25.3c3.4 2.3 8.4 2.3 11.8 0M11.4 34.3h22.2"/>'
+};
+function pieceSVG(type,color){
+  return '<svg class="piece-svg '+(color==="w"?"pw":"pb")+'" viewBox="0 0 45 45" aria-hidden="true">'
+    +PIECE_SVG[type]+'</svg>';
+}
 var MATE = 100000;
 /* Piece-square tables from White's point of view, a8 first. */
 var PST = {
@@ -890,7 +933,7 @@ function renderBoardInto(el,state,opts){
     if(idx%8===0) html+='<span class="coord rank">'+(r+1)+'</span>';
     if(idx>=56) html+='<span class="coord file">'+"abcdefgh"[f]+'</span>';
     if(targets[sq]) html+=piece?'<span class="ring"></span>':'<span class="dot"></span>';
-    if(piece) html+='<span class="piece '+(colorOf(piece)==="w"?"pw":"pb")+'">'+GLYPH[typeOf(piece)]+'</span>';
+    if(piece) html+='<span class="piece">'+pieceSVG(typeOf(piece),colorOf(piece))+'</span>';
     cell.innerHTML=html;
     if(opts.interactive){
       cell.type="button";
@@ -937,7 +980,7 @@ function render(){
   var caps=capturedLists();
   function capHtml(list){
     return list.map(function(p){
-      return '<span class="'+(colorOf(p)==="w"?"cap-w":"cap-b")+'">'+GLYPH[typeOf(p)]+'</span>';
+      return '<span class="cap">'+pieceSVG(typeOf(p),colorOf(p))+'</span>';
     }).join("");
   }
   $("capturedByYou").innerHTML=capHtml(caps.byYou);
@@ -1111,9 +1154,7 @@ function showPromo(){
   ["q","r","b","n"].forEach(function(pr){
     var btn=document.createElement("button");
     btn.type="button";
-    btn.textContent=GLYPH[pr];
-    btn.style.color=app.playerColor==="w"?"#fffdf6":"#201106";
-    btn.style.textShadow=app.playerColor==="w"?"0 0 3px #40260f,0 2px 3px rgba(40,20,5,.6)":"none";
+    btn.innerHTML=pieceSVG(pr,app.playerColor);
     btn.setAttribute("aria-label","Promote to "+PIECE_NAME[pr]);
     btn.addEventListener("click",function(){
       var move=app.pendingPromo.filter(function(m){return m.promotion===pr;})[0];
