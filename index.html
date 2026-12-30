@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>Chess with Mochi</title>
@@ -45,6 +45,27 @@
   .tally .t{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}
   .tally .t b{display:block;font-size:18px;line-height:1.1}
   .tally .t span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tally .t.rating-t{border-color:var(--gold);background:var(--panel2)}
+  .rating-badge{display:inline-block;background:var(--gold);color:#2e1d11;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;vertical-align:2px}
+  .memory-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0}
+  .memory-stats .ms{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+  .memory-stats .ms b{display:block;font-size:19px;line-height:1.15}
+  .memory-stats .ms span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .memory-focus{background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:11px 13px;line-height:1.55;font-size:14px;margin:10px 0}
+  .memory-focus b{color:var(--accent)}
+  .rating-graph svg{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
+  .weakness-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .weakness-chips .chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
+  .recent-games{display:flex;flex-direction:column;gap:7px;margin:8px 0}
+  .recent-games .rg{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--panel2);font-size:14px;line-height:1.5}
+  .recent-games .rg .rg-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+  .recent-games .rg .res{font-weight:800}
+  .recent-games .rg .res.win{color:var(--good)} .recent-games .rg .res.loss{color:var(--bad)} .recent-games .rg .res.draw{color:var(--warn)}
+  .recent-games .rg .meta{color:var(--muted);font-size:13px}
+  .recent-games .rg .opening{color:var(--muted);font-size:13px}
+  .memory-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .memory-note{color:var(--muted);font-size:13px;line-height:1.55;margin:8px 0 0}
+  #memoryCard h3{margin:14px 0 4px;font-size:14px}
 
   .setup{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
   .setup .group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -67,7 +88,7 @@
   .share-box{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px;box-shadow:var(--shadow);max-width:620px;width:100%}
   .share-box h2{margin:0 0 6px;font-size:20px}
   .share-box p{color:var(--muted);line-height:1.5;margin:0 0 12px}
-  .share-box textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px}
+  .share-box textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px}
   .share-box .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
   button.btn:disabled{opacity:.45;cursor:not-allowed}
   button.btn.danger-armed{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -87,9 +108,14 @@
   .material{font-weight:700;color:var(--sage);font-size:14px;margin-left:6px}
 
   .board-frame{background:linear-gradient(145deg,#7c4a26,#5d3517);border-radius:18px;padding:10px;box-shadow:var(--shadow)}
-  .board-wrap{position:relative;border-radius:10px;overflow:hidden}
-  .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:100%}
-  .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+  /* Board taps are moves, not gestures: touch-action:none stops iPhone
+     double-tap zoom, pinch and scroll from stealing a tap sequence
+     (select piece, tap destination), and removes the tap delay. Scrolling
+     still works from anywhere outside the board. */
+  .board-wrap{position:relative;border-radius:10px;overflow:hidden;touch-action:none}
+  .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1/1;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  button,.seg button{touch-action:manipulation}
   .sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
   .sq .piece{width:88%;height:88%;line-height:1;pointer-events:none;display:block}
   /* Drawn SVG pieces, never font glyphs: iOS renders the black pawn glyph
@@ -194,10 +220,11 @@
       <div class="avatar" aria-hidden="true" id="brandCat"></div>
       <div>
         <h1>Chess with Mochi</h1>
-        <p>No clock. No rating. Just learn, one move at a time.</p>
+        <p>No clock. Friendly rating. Just learn, one move at a time.</p>
       </div>
     </div>
-    <div class="tally" aria-label="Your tally against Mochi">
+    <div class="tally" aria-label="Your rating and tally against Mochi">
+      <div class="t rating-t"><b id="ratingNow">400</b><span>Rating</span></div>
       <div class="t"><b id="tallyW">0</b><span>Won</span></div>
       <div class="t"><b id="tallyD">0</b><span>Drawn</span></div>
       <div class="t"><b id="tallyL">0</b><span>Lost</span></div>
@@ -215,8 +242,8 @@
     <div class="group">
       <span class="label" id="levelLabel">Mochi level</span>
       <div class="seg" role="group" aria-labelledby="levelLabel">
-        <button id="levelBeginner" aria-pressed="true">Beginner ~400</button>
-        <button id="levelCoach" aria-pressed="false">Coach</button>
+        <button id="levelBeginner" aria-pressed="true">Beginner ~500</button>
+        <button id="levelCoach" aria-pressed="false">Coach ~1200</button>
       </div>
     </div>
     <div class="spacer"></div>
@@ -235,7 +262,7 @@
     <section aria-label="Chess board">
       <div class="playerbar">
         <div class="avatar" aria-hidden="true" id="mochiCat"></div>
-        <div class="who">Mochi<small id="mochiSub">Beginner, about 400. Makes mistakes too.</small></div>
+        <div class="who">Mochi<small id="mochiSub">Beginner, about 500. Plays like a human, mistakes included.</small></div>
         <div class="captured" id="capturedByMochi" aria-label="Pieces Mochi has captured"></div>
         <span class="material" id="materialMochi"></span>
       </div>
@@ -247,7 +274,7 @@
       </div>
       <div class="playerbar">
         <div class="avatar" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="14" r="7" fill="#b5502a"/><path d="M6 36c2-8 7-12 14-12s12 4 14 12z" fill="#b5502a"/></svg></div>
-        <div class="who">You<small id="youSub">Playing White</small></div>
+        <div class="who">You <span class="rating-badge" id="ratingBadge">400</span><small id="youSub">Playing White</small></div>
         <div class="captured" id="capturedByYou" aria-label="Pieces you have captured"></div>
         <span class="material" id="materialYou"></span>
       </div>
@@ -289,6 +316,24 @@
         <h2>Moves</h2>
         <div class="movelist" id="moveList"><span class="empty">No moves yet.</span></div>
       </div>
+      <div class="card" id="memoryCard">
+        <h2>My progress</h2>
+        <div id="memoryBody"></div>
+        <div class="memory-actions">
+          <button class="btn" id="exportMemoryBtn" type="button">Export memory</button>
+          <button class="btn" id="importMemoryBtn" type="button">Import memory</button>
+          <button class="btn" id="clearMemoryBtn" type="button">Clear memory</button>
+        </div>
+        <div class="memory-actions">
+          <button class="btn" id="includeMemoryShareBtn" type="button" aria-pressed="false">Memory code in share: off</button>
+        </div>
+        <p class="memory-note">Turn that on and Share with Mochi adds a clearly marked memory code block, a backup Mochi can keep and give back to you.</p>
+        <div class="confirm-strip" id="clearMemoryConfirm" role="alertdialog" aria-label="Confirm clearing memory" style="margin:12px 0 0">
+          <span>Clear rating, tally and saved games? Rating goes back to 400. Your current game stays.</span>
+          <button class="btn primary" id="clearMemoryYes" type="button">Yes, clear it</button>
+          <button class="btn" id="clearMemoryNo" type="button">Keep it</button>
+        </div>
+      </div>
     </aside>
   </div>
 
@@ -305,6 +350,7 @@
         <div class="acc-row">
           <div class="acc"><b id="accYou">-</b><span>Your accuracy (estimated)</span></div>
           <div class="acc"><b id="accMochi">-</b><span>Mochi accuracy (estimated)</span></div>
+          <div class="acc"><b id="reviewRating">-</b><span id="reviewRatingSub">Your rating</span></div>
         </div>
         <h3 style="margin:14px 0 0">Your moves</h3>
         <div class="counts" id="countsYou"></div>
@@ -374,6 +420,22 @@
     <div class="row">
       <button class="btn" id="shareCloseBtn" type="button">Close</button>
       <button class="btn share" id="shareCopyBtn" type="button">Copy game</button>
+    </div>
+  </div>
+</div>
+
+<div class="share-overlay" id="importOverlay" role="dialog" aria-modal="true" aria-label="Import memory code">
+  <div class="share-box">
+    <h2>Import memory</h2>
+    <p>Paste a memory code, or choose a memory file. Nothing changes until you preview it and choose merge or replace.</p>
+    <textarea id="importText" aria-label="Memory code to import" placeholder="MOCHI1...."></textarea>
+    <p style="margin:12px 0 0"><input type="file" id="importFile" accept=".txt,.json,text/plain,application/json" aria-label="Choose a memory file"></p>
+    <p id="importStatus" role="status" aria-live="polite" style="margin:12px 0 0"></p>
+    <div class="row">
+      <button class="btn" id="importCloseBtn" type="button">Cancel</button>
+      <button class="btn" id="importPreviewBtn" type="button">Preview</button>
+      <button class="btn primary" id="importMergeBtn" type="button" disabled>Merge</button>
+      <button class="btn" id="importReplaceBtn" type="button" disabled>Replace</button>
     </div>
   </div>
 </div>
@@ -862,8 +924,23 @@ var app={
   selected:null, legalCache:[], hintMove:null, thinking:false,
   result:null, tally:{w:0,d:0,l:0}, tallyApplied:false,
   pendingPromo:null, confirmAction:null, resignArmed:false,
-  review:null, reviewIndex:0
+  review:null, reviewIndex:0,
+  /* Beginner bot's form for this game: a little above or below its usual
+     strength, fixed for the whole game so it does not alternate between
+     engine and absurd from move to move. 1 = its normal ~500 self. */
+  botForm:1,
+  /* Rating and memory, all local. Rating starts at 400; Beginner counts
+     as 500, Coach as 1200. gameRated marks the current game as counted
+     exactly once, across reload, review and share. */
+  rating:null, memoryGames:[], gameId:null, gameRated:false,
+  ratedLevel:"beginner", lastRatingChange:null, includeMemoryInShare:false
 };
+function defaultRating(){
+  return {current:400,peak:400,games:0,wins:0,draws:0,losses:0,
+    history:[{date:new Date().toISOString(),rating:400,change:0,result:"start"}]};
+}
+app.rating=defaultRating();
+app.gameId="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -883,9 +960,74 @@ function save(){
     localStorage.setItem(SAVE_KEY,JSON.stringify({
       playerColor:app.playerColor,level:app.level,orientation:app.orientation,
       moves:app.history.map(function(h){return {from:h.move.from,to:h.move.to,promotion:h.move.promotion};}),
-      result:app.result,tally:app.tally,tallyApplied:app.tallyApplied
+      result:app.result,tally:app.tally,tallyApplied:app.tallyApplied,botForm:app.botForm,
+      rating:app.rating,memoryGames:app.memoryGames,gameId:app.gameId,
+      gameRated:app.gameRated,ratedLevel:app.ratedLevel,
+      lastRatingChange:app.lastRatingChange,
+      includeMemoryInShare:app.includeMemoryInShare
     }));
   }catch(e){/* storage unavailable: game still works for this visit */}
+}
+function sanitizeRating(r){
+  if(!r||typeof r!=="object"||typeof r.current!=="number") return defaultRating();
+  var out=defaultRating();
+  out.current=Math.max(100,Math.round(r.current));
+  out.peak=Math.max(out.current,Math.round(r.peak||out.current));
+  out.games=Math.max(0,r.games|0); out.wins=Math.max(0,r.wins|0);
+  out.draws=Math.max(0,r.draws|0); out.losses=Math.max(0,r.losses|0);
+  if(Array.isArray(r.history)&&r.history.length){
+    out.history=r.history.filter(function(h){return h&&typeof h.rating==="number";})
+      .slice(-200).map(function(h){
+        return {date:String(h.date||""),rating:Math.round(h.rating),
+          change:Math.round(h.change||0),result:String(h.result||"")};
+      });
+  }
+  return out;
+}
+function sanitizeGames(games){
+  if(!Array.isArray(games)) return [];
+  return games.filter(function(g){return g&&typeof g==="object"&&g.result;})
+    .slice(-200).map(function(g){
+      return {
+        id:String(g.id||("g"+String(g.date||"")+String(g.pgn||"").length)),
+        date:String(g.date||""),color:g.color==="b"?"b":"w",
+        level:g.level==="coach"?"coach":"beginner",
+        oppRating:typeof g.oppRating==="number"?g.oppRating:(g.level==="coach"?1200:500),
+        result:["win","draw","loss"].indexOf(g.result)>=0?g.result:"loss",
+        resultType:String(g.resultType||""),
+        score:typeof g.score==="number"?g.score:(g.result==="win"?1:(g.result==="draw"?0.5:0)),
+        ratingBefore:typeof g.ratingBefore==="number"?g.ratingBefore:null,
+        ratingAfter:typeof g.ratingAfter==="number"?g.ratingAfter:null,
+        ratingChange:typeof g.ratingChange==="number"?g.ratingChange:null,
+        accuracy:typeof g.accuracy==="number"?g.accuracy:null,
+        mochiAccuracy:typeof g.mochiAccuracy==="number"?g.mochiAccuracy:null,
+        counts:(function(c){
+          if(!c||typeof c!=="object") return null;
+          var out={};
+          ["best","excellent","good","inaccuracy","mistake","miss","blunder"]
+            .forEach(function(id){
+              var n=Number(c[id]);
+              out[id]=isFinite(n)&&n>0?Math.min(999,Math.round(n)):0;
+            });
+          return out;
+        })(g.counts),
+        biggestBlunder:g.biggestBlunder?String(g.biggestBlunder).slice(0,120):null,
+        biggestMiss:g.biggestMiss?String(g.biggestMiss).slice(0,120):null,
+        weaknessCounts:(function(wc){
+          var out={};
+          if(wc&&typeof wc==="object"){
+            Object.keys(wc).forEach(function(tag){
+              var n=Number(wc[tag]);
+              if(/^[a-z-]{1,32}$/.test(tag)&&isFinite(n)&&n>0){
+                out[tag]=Math.min(999,Math.round(n));
+              }
+            });
+          }
+          return out;
+        })(g.weaknessCounts),
+        opening:String(g.opening||""),pgn:String(g.pgn||""),fen:String(g.fen||"")
+      };
+    });
 }
 function load(){
   try{
@@ -910,8 +1052,256 @@ function load(){
     });
     app.result=data.result||null;
     app.tallyApplied=!!data.tallyApplied;
+    app.botForm=(typeof data.botForm==="number"&&data.botForm>0.5&&data.botForm<1.6)?data.botForm:1;
+    /* Migration: saves from before rating existed keep their tally, start
+       rating at 400, and a game already finished then is not rated after
+       the fact. No past rating changes are invented. */
+    app.rating=sanitizeRating(data.rating);
+    app.memoryGames=sanitizeGames(data.memoryGames);
+    app.gameId=data.gameId?String(data.gameId)
+      :"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    app.gameRated=data.rating?!!data.gameRated:!!app.result;
+    app.ratedLevel=data.ratedLevel==="coach"?"coach":app.level;
+    app.lastRatingChange=data.lastRatingChange||null;
+    app.includeMemoryInShare=!!data.includeMemoryInShare;
     return true;
   }catch(e){return false;}
+}
+
+/* ---------- Rating and memory (all local, no server) ---------- */
+var OPP_RATING={beginner:500,coach:1200};
+function eloUpdate(rating,oppRating,score,gamesPlayed){
+  var expected=1/(1+Math.pow(10,(oppRating-rating)/400));
+  var k=gamesPlayed<20?32:16;
+  var after=Math.max(100,Math.round(rating+k*(score-expected)));
+  return {after:after,change:after-rating,k:k,expected:expected};
+}
+function openingText(){
+  var parts=[];
+  for(var i=0;i<Math.min(6,app.history.length);i+=2){
+    parts.push((i/2+1)+". "+app.history[i].san
+      +(app.history[i+1]?" "+app.history[i+1].san:""));
+  }
+  return parts.join(" ");
+}
+function memoryEntryFor(id){
+  return app.memoryGames.filter(function(g){return g.id===id;})[0]||null;
+}
+/* Count this finished game once. Called from finishGame, which also runs
+   on reload for a restored result, so gameRated is the guard. */
+function rateFinishedGame(result){
+  if(app.gameRated) return app.lastRatingChange;
+  var score=!result.winner?0.5:(result.winner===app.playerColor?1:0);
+  /* Switching level mid-game cannot inflate the opponent rating. */
+  var oppRating=Math.min(OPP_RATING[app.ratedLevel]||500,OPP_RATING[app.level]||500);
+  var before=app.rating.current;
+  var upd=eloUpdate(before,oppRating,score,app.rating.games);
+  var snapshot=JSON.parse(JSON.stringify(app.rating));
+  app.rating.current=upd.after;
+  app.rating.peak=Math.max(app.rating.peak,upd.after);
+  app.rating.games++;
+  if(score===1) app.rating.wins++; else if(score===0.5) app.rating.draws++;
+  else app.rating.losses++;
+  var resultWord=score===1?"win":(score===0.5?"draw":"loss");
+  app.rating.history.push({date:new Date().toISOString(),rating:upd.after,
+    change:upd.change,result:resultWord});
+  app.lastRatingChange={gameId:app.gameId,before:before,after:upd.after,
+    change:upd.change,oppRating:oppRating,level:app.level,result:resultWord,
+    ratingSnapshot:snapshot};
+  var entry=memoryEntryFor(app.gameId);
+  if(!entry){
+    entry={id:app.gameId,weaknessCounts:{}};
+    app.memoryGames.push(entry);
+  }
+  entry.date=new Date().toISOString();
+  entry.color=app.playerColor; entry.level=app.level; entry.oppRating=oppRating;
+  entry.result=resultWord; entry.resultType=result.type; entry.score=score;
+  entry.ratingBefore=before; entry.ratingAfter=upd.after; entry.ratingChange=upd.change;
+  entry.opening=openingText(); entry.pgn=pgnMoveText(); entry.fen=stateToFEN(app.state);
+  if(entry.accuracy===undefined) entry.accuracy=null;
+  app.memoryGames=app.memoryGames.slice(-200);
+  app.gameRated=true;
+  return app.lastRatingChange;
+}
+var WEAKNESS_LABEL={
+  "hanging-queen":"Hanging queen","hanging-rook":"Hanging rook",
+  "hanging-minor":"Hanging minor piece","missed-mate":"Missed mate",
+  "missed-tactic":"Missed winning tactic","opening":"Opening mistakes",
+  "endgame":"Endgame mistakes","queen-early":"Queen out too early"
+};
+var WEAKNESS_FOCUS={
+  "hanging-queen":"Before every move, ask who attacks your queen and who defends her. Knights especially.",
+  "hanging-rook":"Before moving a rook, check who attacks that square and who defends you.",
+  "hanging-minor":"After your move, scan for attacked knights and bishops. Defend them or move them.",
+  "missed-mate":"Look for checks first, especially when your pieces point at the king.",
+  "missed-tactic":"Scan checks, captures and threats before quiet moves. Winning chances hide there.",
+  "opening":"Develop knights and bishops, castle early, and only then start attacking.",
+  "endgame":"In the endgame, push passed pawns and bring your king toward the center.",
+  "queen-early":"Keep the queen home until knights and bishops are out and you have castled."
+};
+function weaknessCountsFromAnalysis(analysis){
+  var counts={};
+  function bump(tag){ counts[tag]=(counts[tag]||0)+1; }
+  analysis.filter(function(a){return a.color===app.playerColor;}).forEach(function(a){
+    var hanging=hangingPieces(a.stateAfter,a.color);
+    if(a.loss>=200&&hanging.some(function(h){return h.value>=900;})) bump("hanging-queen");
+    else if(a.loss>=200&&hanging.some(function(h){return h.value>=500;})) bump("hanging-rook");
+    else if(a.loss>=200&&hanging.some(function(h){return h.value>=300;})) bump("hanging-minor");
+    if(a.bestScore>MATE-1000&&a.playedScore<MATE-1000) bump("missed-mate");
+    else if(a.cls==="miss") bump("missed-tactic");
+    if(a.ply<16&&a.loss>=160) bump("opening");
+    var mat=materialBalance(a.stateBefore,a.color);
+    if((mat.queens===0||mat.nonPawn<=1900)&&a.loss>=160) bump("endgame");
+    if(typeOf(a.played.piece)==="q"&&a.stateBefore.full<=6
+      &&!a.played.captured&&a.loss>=85) bump("queen-early");
+  });
+  return counts;
+}
+function aggregateWeaknesses(games){
+  var totals={};
+  (games||app.memoryGames).forEach(function(g){
+    var wc=g.weaknessCounts||{};
+    Object.keys(wc).forEach(function(tag){ totals[tag]=(totals[tag]||0)+wc[tag]; });
+  });
+  return Object.keys(totals).map(function(tag){return {tag:tag,count:totals[tag]};})
+    .sort(function(a,b){return b.count-a.count;});
+}
+function currentFocus(){
+  var weak=aggregateWeaknesses();
+  if(weak.length&&weak[0].count>=1){
+    return {tag:weak[0].tag,label:WEAKNESS_LABEL[weak[0].tag]||weak[0].tag,
+      text:WEAKNESS_FOCUS[weak[0].tag]||"Check for hanging pieces before every move."};
+  }
+  return {tag:"hanging",label:"Hanging pieces",
+    text:"Before every move, ask: is anything of mine hanging? That one habit is most of the road up."};
+}
+function recentForm(){
+  return app.memoryGames.slice(-5).map(function(g){
+    return g.result==="win"?"W":(g.result==="draw"?"D":"L");
+  }).join(" ");
+}
+function winStreak(){
+  var streak=0;
+  for(var i=app.memoryGames.length-1;i>=0;i--){
+    if(app.memoryGames[i].result==="win") streak++; else break;
+  }
+  return streak;
+}
+function bestAccuracy(){
+  var vals=app.memoryGames.map(function(g){return g.accuracy;})
+    .filter(function(v){return typeof v==="number";});
+  return vals.length?Math.max.apply(null,vals):null;
+}
+function ratingTrendText(){
+  var h=app.rating.history;
+  if(h.length<2) return "rating just started at 400";
+  var recent=h.slice(-6);
+  var diff=recent[recent.length-1].rating-recent[0].rating;
+  if(diff>0) return "up "+diff+" over your last "+(recent.length-1)+" rated games";
+  if(diff<0) return "down "+Math.abs(diff)+" over your last "+(recent.length-1)+" rated games";
+  return "level over your last "+(recent.length-1)+" rated games";
+}
+function memorySummaryText(){
+  var focus=currentFocus();
+  var weak=aggregateWeaknesses();
+  var lines=[
+    "Harsha rating: "+app.rating.current+" (peak "+app.rating.peak+", "
+      +app.rating.games+" rated games: "+app.rating.wins+"W "
+      +app.rating.draws+"D "+app.rating.losses+"L, "+ratingTrendText()+")"
+  ];
+  if(app.lastRatingChange&&app.lastRatingChange.gameId===app.gameId&&app.result){
+    var c=app.lastRatingChange;
+    lines.push("Rating change this game: "+(c.change>=0?"+":"")+c.change
+      +" ("+c.before+" to "+c.after+", vs "+(c.level==="coach"?"Coach":"Beginner")
+      +" "+c.oppRating+")");
+  }
+  lines.push("Recent form: "+(recentForm()||"no rated games yet")
+    +(winStreak()>1?", win streak "+winStreak():"")
+    +(bestAccuracy()!==null?", best accuracy "+bestAccuracy().toFixed(1)+"%":""));
+  lines.push("Recurring weakness: "+(weak.length
+    ?(WEAKNESS_LABEL[weak[0].tag]||weak[0].tag)+" ("+weak[0].count+" in reviewed games)"
+    :"none recorded yet, review a game to find out"));
+  lines.push("Current focus: "+focus.text);
+  return lines;
+}
+function ratingGraphSvg(){
+  var pts=app.rating.history.slice(-30);
+  if(pts.length<2) return "";
+  var W=320,H=90,pad=12;
+  var vals=pts.map(function(p){return p.rating;});
+  var lo=Math.min.apply(null,vals)-25, hi=Math.max.apply(null,vals)+25;
+  if(hi-lo<80){ hi+=40; lo-=40; }
+  function x(i){return pad+(W-2*pad)*(i/(pts.length-1));}
+  function y(v){return H-pad-((v-lo)/(hi-lo))*(H-2*pad);}
+  var line=pts.map(function(p,i){return x(i).toFixed(1)+","+y(p.rating).toFixed(1);}).join(" ");
+  var dots=pts.map(function(p,i){
+    return '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.rating).toFixed(1)
+      +'" r="3" fill="var(--accent)"><title>'+p.rating
+      +(p.change?" ("+(p.change>0?"+":"")+p.change+")":"")+"</title></circle>";
+  }).join("");
+  return '<div class="rating-graph"><svg viewBox="0 0 '+W+" "+H
+    +'" role="img" aria-label="Rating history graph, currently '
+    +app.rating.current+'"><polyline points="'+line
+    +'" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+dots+"</svg></div>";
+}
+function renderMemory(){
+  var badge=$("ratingBadge"), now=$("ratingNow");
+  if(badge) badge.textContent=app.rating.current;
+  if(now) now.textContent=app.rating.current;
+  var shareToggle=$("includeMemoryShareBtn");
+  if(shareToggle){
+    shareToggle.textContent="Memory code in share: "+(app.includeMemoryInShare?"on":"off");
+    shareToggle.setAttribute("aria-pressed",app.includeMemoryInShare?"true":"false");
+  }
+  var body=$("memoryBody");
+  if(!body) return;
+  var focus=currentFocus();
+  var weak=aggregateWeaknesses();
+  var best=bestAccuracy();
+  var html='<div class="memory-stats">'
+    +'<div class="ms"><b>'+app.rating.current+'</b><span>Rating</span></div>'
+    +'<div class="ms"><b>'+app.rating.peak+'</b><span>Peak</span></div>'
+    +'<div class="ms"><b>'+app.rating.games+'</b><span>Rated games</span></div>'
+    +'<div class="ms"><b>'+app.rating.wins+"-"+app.rating.draws+"-"+app.rating.losses+'</b><span>W-D-L rated</span></div>'
+    +(best!==null?'<div class="ms"><b>'+best.toFixed(1)+'</b><span>Best accuracy</span></div>':"")
+    +(winStreak()>0?'<div class="ms"><b>'+winStreak()+'</b><span>Win streak</span></div>':"")
+    +"</div>"
+    +ratingGraphSvg()
+    +'<p class="memory-note">Rating started at 400. Beginner counts as 500, Coach as 1200. '
+    +"K is 32 for your first 20 rated games, then 16. "
+    +esc(ratingTrendText().replace(/^./,function(c){return c.toUpperCase();}))+".</p>"
+    +'<div class="memory-focus"><b>Next focus: '+esc(focus.label)+'.</b> '+esc(focus.text)+"</div>";
+  if(weak.length){
+    html+="<h3>Recurring weaknesses</h3><div class=\"weakness-chips\">"
+      +weak.slice(0,5).map(function(w){
+        return '<span class="chip">'+esc(WEAKNESS_LABEL[w.tag]||w.tag)+" x"+esc(String(w.count))+"</span>";
+      }).join("")+"</div>";
+  }
+  if(app.memoryGames.length){
+    html+="<h3>Recent games</h3><div class=\"recent-games\">"
+      +app.memoryGames.slice(-6).reverse().map(function(g){
+        var when=g.date?new Date(g.date):null;
+        var dateText=when&&!isNaN(when)?when.toLocaleDateString(undefined,
+          {month:"short",day:"numeric"}):"";
+        return '<div class="rg"><div class="rg-top"><span class="res '+esc(g.result)+'">'
+          +esc(g.result==="win"?"Won":(g.result==="draw"?"Draw":"Lost"))+"</span>"
+          +'<span class="meta">'+esc(dateText)+" as "+(g.color==="w"?"White":"Black")
+          +" vs "+(g.level==="coach"?"Coach":"Beginner")
+          +(g.ratingChange!==null&&g.ratingChange!==undefined
+            ?" · "+g.ratingBefore+" to "+g.ratingAfter
+              +" ("+(g.ratingChange>=0?"+":"")+g.ratingChange+")":"")
+          +(typeof g.accuracy==="number"?" · accuracy "+g.accuracy.toFixed(1):"")
+          +"</span></div>"
+          +(g.opening?'<div class="opening">'+esc(g.opening)+"</div>":"")
+          +(g.biggestBlunder?'<div class="opening">Biggest blunder: '
+            +esc(g.biggestBlunder)+"</div>":"")
+          +"</div>";
+      }).join("")+"</div>";
+  } else {
+    html+='<p class="memory-note">Finish a game and it will be saved here with its rating change. '
+      +"Review it and Mochi will start spotting your recurring weaknesses.</p>";
+  }
+  body.innerHTML=html;
 }
 
 /* ---------- Board rendering ---------- */
@@ -1022,10 +1412,12 @@ function render(){
   $("tallyW").textContent=app.tally.w;
   $("tallyD").textContent=app.tally.d;
   $("tallyL").textContent=app.tally.l;
-  $("youSub").textContent="Playing "+(app.playerColor==="w"?"White":"Black");
+  $("youSub").textContent="Playing "+(app.playerColor==="w"?"White":"Black")
+    +" · rating "+app.rating.current;
   $("mochiSub").textContent=app.level==="coach"
-    ?"Coach level. Strong, and explains everything."
-    :"Beginner, about 400. Makes mistakes too.";
+    ?"Coach, about 1200. Strong, and explains everything."
+    :"Beginner, about 500. Plays like a human, mistakes included.";
+  renderMemory();
   $("colorWhite").setAttribute("aria-pressed",app.playerColor==="w"?"true":"false");
   $("colorBlack").setAttribute("aria-pressed",app.playerColor==="b"?"true":"false");
   $("levelBeginner").setAttribute("aria-pressed",app.level==="beginner"?"true":"false");
@@ -1068,13 +1460,20 @@ function newGame(playerColor){
   app.history=[]; app.keys=[positionKey(app.state)];
   app.selected=null; app.hintMove=null; app.result=null; app.tallyApplied=false;
   app.review=null; app.resignArmed=false;
+  app.botForm=0.86+Math.random()*0.3; /* this game's form, ~0.86 to 1.16 */
+  app.gameId="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  app.gameRated=false; app.ratedLevel=app.level; app.lastRatingChange=null;
   $("review").className=""; $("review").style.display="none";
   $("resignBtn").textContent="Resign"; $("resignBtn").className="btn";
   render();
+  var focusNote=app.memoryGames.length
+    ?" Your focus this game: "+esc(currentFocus().text)
+      +" Rating "+app.rating.current+", "+esc(ratingTrendText())+"."
+    :"";
   if(playerColor==="w"){
-    setCoach("Your move, White","Tap a piece, then tap where it should go. Start with a center pawn, e4 or d4. No clock, take your time.");
+    setCoach("Your move, White","Tap a piece, then tap where it should go. Start with a center pawn, e4 or d4. No clock, take your time."+focusNote);
   } else {
-    setCoach("Mochi opens as White","You are Black. Answer in the center, develop your knights and bishops, and castle early.");
+    setCoach("Mochi opens as White","You are Black. Answer in the center, develop your knights and bishops, and castle early."+focusNote);
     scheduleMochi();
   }
   save();
@@ -1087,6 +1486,7 @@ function finishGame(result){
     else app.tally.l++;
     app.tallyApplied=true;
   }
+  var ratingChange=rateFinishedGame(result);
   var title,text;
   if(result.type==="checkmate"){
     if(result.winner===app.playerColor){title="Checkmate. You win.";text="Mochi is proud of you. Review the game to see your best moves.";}
@@ -1101,6 +1501,11 @@ function finishGame(result){
     title="Draw, fifty-move rule";text="Fifty moves with no pawn move or capture.";
   } else {
     title="Draw";text="Neither side has enough material left to checkmate.";
+  }
+  if(ratingChange&&ratingChange.gameId===app.gameId){
+    text+=" Rating "+ratingChange.after+" ("+(ratingChange.change>=0?"+":"")
+      +ratingChange.change+") vs "+(ratingChange.level==="coach"?"Coach":"Beginner")
+      +" "+ratingChange.oppRating+".";
   }
   $("resultTitle").textContent=title;
   $("resultText").textContent=text;
@@ -1209,6 +1614,455 @@ function playPlayerMove(move){
   scheduleMochi(rec);
   save();
 }
+/* ---------- Beginner bot: a human around 500, not a blunder machine ----------
+   The old picker chose uniformly from moves losing 1 to 5 pawns one time in
+   five, which is how the queen got walked into a bishop block (Qd7 against
+   Bb5+) and then played at 89% accuracy the rest of the game. Real 500s do
+   not do that. They know a few opening moves, develop, castle, grab hanging
+   pieces, love checks and captures, and lose ground through quiet positional
+   choices, pawn pushes, missed tactics and endgame technique.
+
+   So this bot scores every legal move three ways:
+   1. Engine score (depth 2), used as a guardrail: how much a move may give
+      away is capped by the bot's focus that move, so absurd moves are out.
+   2. Human bias: development, castling, center, captures, checks, saving
+      attacked pieces and trading when ahead pull a move up; early queen
+      moves, king walks, flank pawn pushes and leaving pieces hanging push
+      it down. Mistakes therefore look like moves a person meant to play.
+   3. A small opening book of common human replies, used while it is safe.
+   Moves are then sampled in proportion to how good they look to the bot,
+   which gives variety among plausible moves instead of one engine line. */
+var OPENING_BOOK={
+  "":[["e2e4",52],["d2d4",30],["g1f3",12],["c2c4",6]],
+  /* As Black: common first replies */
+  "e2e4":[["e7e5",44],["c7c5",20],["e7e6",12],["c7c6",12],["d7d5",7],["d7d6",5]],
+  "d2d4":[["d7d5",44],["g8f6",36],["e7e6",10],["f7f5",5],["g7g6",5]],
+  "c2c4":[["e7e5",38],["c7c5",28],["g8f6",22],["e7e6",12]],
+  "g1f3":[["d7d5",46],["g8f6",34],["c7c5",20]],
+  "g2g3":[["d7d5",55],["e7e5",45]],
+  "b2b3":[["e7e5",55],["d7d5",45]],
+  "f2f4":[["e7e5",50],["d7d5",50]],
+  /* As White, second move */
+  "e2e4 e7e5":[["g1f3",80],["f1c4",12],["d2d4",8]],
+  "e2e4 c7c5":[["g1f3",78],["c2c3",12],["b1c3",10]],
+  "e2e4 e7e6":[["d2d4",85],["d2d3",15]],
+  "e2e4 c7c6":[["d2d4",85],["b1c3",15]],
+  "e2e4 d7d6":[["d2d4",85],["g1f3",15]],
+  "e2e4 d7d5":[["e4d5",90],["b1c3",10]],
+  "e2e4 g7g6":[["d2d4",80],["b1c3",20]],
+  "e2e4 g8f6":[["e4e5",75],["b1c3",25]],
+  "d2d4 d7d5":[["c2c4",46],["g1f3",32],["c1f4",22]],
+  "d2d4 g8f6":[["c2c4",44],["g1f3",34],["c1f4",22]],
+  "d2d4 e7e6":[["c2c4",55],["e2e4",25],["g1f3",20]],
+  "d2d4 f7f5":[["g2g3",55],["g1f3",45]],
+  "d2d4 g7g6":[["e2e4",55],["c2c4",45]],
+  "g1f3 d7d5":[["g2g3",42],["d2d4",34],["c2c4",24]],
+  "g1f3 g8f6":[["c2c4",40],["g2g3",32],["d2d4",28]],
+  "g1f3 c7c5":[["c2c4",45],["g2g3",30],["e2e4",25]],
+  "c2c4 e7e5":[["b1c3",65],["g1f3",35]],
+  "c2c4 c7c5":[["b1c3",55],["g1f3",45]],
+  "c2c4 g8f6":[["b1c3",60],["g1f3",40]],
+  /* As Black, second move */
+  "e2e4 e7e5 g1f3":[["b8c6",68],["g8f6",20],["d7d6",12]],
+  "e2e4 e7e5 f1c4":[["g8f6",52],["f8c5",48]],
+  "e2e4 e7e5 d1h5":[["b8c6",60],["g8f6",40]],
+  "e2e4 e7e5 d2d4":[["e5d4",80],["d7d6",20]],
+  "e2e4 e7e5 b1c3":[["g8f6",55],["f8c5",45]],
+  "e2e4 c7c5 g1f3":[["d7d6",40],["b8c6",34],["e7e6",26]],
+  "e2e4 c7c5 c2c3":[["g8f6",55],["d7d5",45]],
+  "e2e4 c7c5 b1c3":[["b8c6",55],["e7e6",45]],
+  "e2e4 e7e6 d2d4":[["d7d5",92],["c7c5",8]],
+  "e2e4 c7c6 d2d4":[["d7d5",92],["g8f6",8]],
+  "e2e4 d7d6 d2d4":[["g8f6",78],["e7e6",22]],
+  /* Bb5+ after ...d6: block with the c-pawn, knight or bishop.
+     Blocking with the queen loses it to Bxd7, so it is never in the book
+     and the guardrails below rule it out everywhere else too. */
+  "e2e4 d7d6 f1b5":[["c7c6",58],["b8d7",26],["c8d7",16]],
+  "e2e4 d7d5 e4d5":[["d8d5",88],["g8f6",12]],
+  "e2e4 g7g6 d2d4":[["f8g7",85],["d7d6",15]],
+  "d2d4 d7d5 c2c4":[["e7e6",46],["c7c6",34],["d5c4",20]],
+  "d2d4 d7d5 g1f3":[["g8f6",78],["e7e6",22]],
+  "d2d4 d7d5 c1f4":[["g8f6",58],["e7e6",24],["c7c5",18]],
+  "d2d4 g8f6 c2c4":[["e7e6",48],["g7g6",38],["c7c5",14]],
+  "d2d4 g8f6 g1f3":[["d7d5",44],["g7g6",32],["e7e6",24]],
+  "d2d4 g8f6 c1f4":[["d7d5",52],["g7g6",28],["e7e6",20]],
+  "c2c4 e7e5 b1c3":[["g8f6",60],["b8c6",40]],
+  "g1f3 d7d5 g2g3":[["g7g6",52],["c7c6",48]],
+  /* As White, third move */
+  "e2e4 e7e5 g1f3 b8c6":[["f1b5",42],["f1c4",38],["d2d4",20]],
+  "e2e4 e7e5 g1f3 g8f6":[["f3e5",55],["b1c3",45]],
+  "e2e4 e7e5 g1f3 d7d6":[["d2d4",70],["f1c4",30]],
+  "e2e4 c7c5 g1f3 d7d6":[["d2d4",88],["f1b5",12]],
+  "e2e4 c7c5 g1f3 b8c6":[["d2d4",72],["f1b5",28]],
+  "e2e4 c7c5 g1f3 e7e6":[["d2d4",85],["b1c3",15]],
+  "e2e4 e7e6 d2d4 d7d5":[["b1c3",48],["e4e5",30],["b1d2",22]],
+  "e2e4 c7c6 d2d4 d7d5":[["b1c3",52],["e4e5",28],["e4d5",20]],
+  "e2e4 d7d6 d2d4 g8f6":[["b1c3",80],["f2f4",20]],
+  "e2e4 d7d5 e4d5 d8d5":[["b1c3",88],["g1f3",12]],
+  "d2d4 d7d5 c2c4 e7e6":[["b1c3",62],["g1f3",38]],
+  "d2d4 d7d5 c2c4 c7c6":[["g1f3",55],["b1c3",45]],
+  "d2d4 d7d5 c2c4 d5c4":[["g1f3",60],["e2e3",40]],
+  "d2d4 g8f6 c2c4 e7e6":[["b1c3",58],["g1f3",42]],
+  "d2d4 g8f6 c2c4 g7g6":[["b1c3",65],["g1f3",35]],
+  "d2d4 d7d5 c1f4 g8f6":[["e2e3",55],["g1f3",45]],
+  /* As Black, third move */
+  "e2e4 e7e5 g1f3 b8c6 f1b5":[["a7a6",62],["g8f6",38]],
+  "e2e4 e7e5 g1f3 b8c6 f1c4":[["f8c5",54],["g8f6",46]],
+  "e2e4 e7e5 g1f3 b8c6 d2d4":[["e5d4",85],["d7d6",15]],
+  "e2e4 e7e5 g1f3 g8f6 f3e5":[["d7d6",85],["b8c6",15]],
+  "e2e4 c7c5 g1f3 d7d6 d2d4":[["c5d4",92],["g8f6",8]],
+  "e2e4 c7c5 g1f3 b8c6 d2d4":[["c5d4",92],["g8f6",8]],
+  "e2e4 c7c5 g1f3 e7e6 d2d4":[["c5d4",92],["d7d5",8]],
+  "e2e4 e7e6 d2d4 d7d5 b1c3":[["g8f6",62],["f8b4",38]],
+  "e2e4 e7e6 d2d4 d7d5 e4e5":[["c7c5",85],["b8c6",15]],
+  "e2e4 c7c6 d2d4 d7d5 b1c3":[["d5e4",52],["g8f6",48]],
+  "e2e4 c7c6 d2d4 d7d5 e4e5":[["c8f5",70],["e7e6",30]],
+  "e2e4 d7d5 e4d5 d8d5 b1c3":[["d5a5",58],["d5d8",24],["d5d6",18]],
+  "d2d4 d7d5 c2c4 e7e6 b1c3":[["g8f6",72],["c7c6",28]],
+  "d2d4 g8f6 c2c4 g7g6 b1c3":[["f8g7",80],["d7d6",20]],
+  "d2d4 g8f6 c2c4 e7e6 b1c3":[["f8b4",52],["d7d5",48]],
+  /* A few main lines a move deeper, then plans take over */
+  "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6":[["b5a4",68],["b5c6",32]],
+  "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5":[["c2c3",48],["d2d3",36],["b2b4",16]],
+  "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6":[["d2d3",62],["f3g5",38]],
+  "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4":[["f3d4",100]],
+  "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4":[["f3d4",100]],
+  "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4":[["g8f6",72],["d7d6",28]],
+  "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3":[["g8f6",68],["d7d6",32]],
+  "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4":[["g8f6",58],["a7a6",24],["g7g6",18]],
+  "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4":[["g8f6",62],["e7e6",38]]
+};
+function uciOf(move){
+  return sqName(move.from)+sqName(move.to)+(move.promotion||"");
+}
+function materialBalance(state,color){
+  var diff=0, nonPawn=0, queens=0;
+  state.board.forEach(function(p){
+    if(!p||typeOf(p)==="k") return;
+    if(typeOf(p)!=="p") nonPawn+=VAL[typeOf(p)];
+    if(typeOf(p)==="q") queens++;
+    diff+=colorOf(p)===color?VAL[typeOf(p)]:-VAL[typeOf(p)];
+  });
+  return {diff:diff,nonPawn:nonPawn,queens:queens};
+}
+/* Annotate each scored move with how it looks to a human beginner. */
+function annotateHumanMoves(state,scored){
+  var color=state.turn, enemy=opp(color);
+  var mat=materialBalance(state,color);
+  var opening=state.full<=12&&mat.queens>0;
+  var endgame=mat.queens===0||mat.nonPawn<=1900;
+  var hangingBefore=hangingPieces(state,color);
+  var enemyHanging=hangingPieces(state,enemy);
+  var lastBotTo=-1,lastOppTo=-1,i;
+  for(i=app.history.length-1;i>=0;i--){
+    if(app.history[i].color===color&&lastBotTo<0) lastBotTo=app.history[i].move.to;
+    if(app.history[i].color===enemy&&lastOppTo<0) lastOppTo=app.history[i].move.to;
+    if(lastBotTo>=0&&lastOppTo>=0) break;
+  }
+  var homeRank=color==="w"?0:7;
+  var kingHome=kingSq(state.board,color);
+  scored.forEach(function(s){
+    var move=s.move, t=typeOf(move.piece);
+    var next=applyMove(state,move);
+    var capturedVal=move.captured?VAL[typeOf(move.captured)]:0;
+    var givesCheck=inCheck(next,enemy);
+    var wasAttacked=attackersOf(state.board,move.from,enemy).length>0;
+    var hangingAfter=hangingPieces(next,color);
+    var movedHang=null, otherHang=[];
+    hangingAfter.forEach(function(h){
+      if(h.sq===move.to) movedHang=h; else otherHang.push(h);
+    });
+    function minAttacker(board,sq,by){
+      var at=attackersOf(board,sq,by);
+      if(!at.length) return Infinity;
+      return Math.min.apply(null,at.map(function(a){return VAL[typeOf(board[a])];}));
+    }
+    var bias=0, plausible=false;
+    /* Plans a 500 actually has: develop, castle, take the center. */
+    if(move.castle){ bias+=190; plausible=true; }
+    if((t==="n"||t==="b")&&rankOf(move.from)===homeRank){
+      bias+=58; plausible=true;
+      /* Clearing the squares between king and rook is the castling plan. */
+      if(fileOf(move.from)>=1&&fileOf(move.from)<=6) bias+=34;
+      if(fileOf(move.to)>=2&&fileOf(move.to)<=5) bias+=10;
+      if(t==="b"&&(sqName(move.to)==="g2"||sqName(move.to)==="b2"
+        ||sqName(move.to)==="g7"||sqName(move.to)==="b7")) bias+=16;
+    }
+    if(t==="p"){
+      var dest=sqName(move.to);
+      if(dest==="d4"||dest==="e4"||dest==="d5"||dest==="e5"){ bias+=38; plausible=true; }
+      else if(move.double) bias+=16;
+      else if(opening&&["c3","d3","e3","c6","d6","e6"].indexOf(dest)>=0) bias+=14;
+      else if(opening&&!move.captured) bias-=22; /* develop pieces, not pawns */
+      if(opening&&(fileOf(move.to)===0||fileOf(move.to)===7)) bias-=54;
+      if(opening&&move.double&&(fileOf(move.to)<=1||fileOf(move.to)>=6)) bias-=34;
+      if(opening&&fileOf(move.to)===5&&!move.captured) bias-=20; /* f-pawn: king safety */
+      /* Pushing the pawns in front of a castled king, reluctantly. */
+      if(!endgame&&Math.abs(fileOf(move.from)-fileOf(kingHome))<=1
+        &&Math.abs(rankOf(move.from)-rankOf(kingHome))===1) bias-=24;
+      /* Doubled pawns look wrong to a human, usually rightly. */
+      for(var sq=0;sq<64;sq++){
+        var pp=next.board[sq];
+        if(sq!==move.to&&pp&&typeOf(pp)==="p"&&colorOf(pp)===color
+          &&fileOf(sq)===fileOf(move.to)){ bias-=16; break; }
+      }
+      if(endgame){
+        bias+=12; /* pawns want to run in the endgame */
+        var passed=true, dir=color==="w"?1:-1;
+        for(var r=rankOf(move.to)+dir;r>=0&&r<8;r+=dir){
+          [-1,0,1].forEach(function(df){
+            var f=fileOf(move.to)+df;
+            if(f<0||f>7) return;
+            var ep=next.board[r*8+f];
+            if(ep&&typeOf(ep)==="p"&&colorOf(ep)===enemy) passed=false;
+          });
+        }
+        if(passed){ bias+=40; plausible=true; }
+      }
+    }
+    if(t==="q"&&state.full<=8&&!move.captured&&!givesCheck) bias-=165;
+    else if(t==="q"&&opening&&!move.captured&&!givesCheck) bias-=62;
+    if(t==="q"&&state.full<=8&&move.captured&&capturedVal<=100) bias-=50;
+    if(t==="k"&&!move.castle){
+      if(opening) bias-=380; /* king walks instead of castling: almost never */
+      else if(endgame){
+        var before=Math.abs(fileOf(move.from)-3.5)+Math.abs(rankOf(move.from)-3.5);
+        var after=Math.abs(fileOf(move.to)-3.5)+Math.abs(rankOf(move.to)-3.5);
+        bias+=(before-after)*20; plausible=true;
+      }
+    }
+    if(t==="r"){
+      if(opening&&!move.captured&&!move.castle) bias-=195;
+      var openFile=true;
+      for(var rr=0;rr<8;rr++){
+        var rp=next.board[rr*8+fileOf(move.to)];
+        if(rp&&typeOf(rp)==="p"){ openFile=false; break; }
+      }
+      if(openFile){ bias+=26; plausible=true; }
+      var seventh=color==="w"?6:1;
+      if(rankOf(move.to)===seventh){ bias+=28; plausible=true; }
+    }
+    if(t==="n"&&(fileOf(move.to)===0||fileOf(move.to)===7)) bias-=50;
+    /* Moving the same piece twice in the opening, for no reason. */
+    if(opening&&move.from===lastBotTo&&!move.captured&&!givesCheck&&!wasAttacked) bias-=82;
+    /* Retreating without being chased feels wrong, and often is. */
+    var relFrom=color==="w"?rankOf(move.from):7-rankOf(move.from);
+    var relTo=color==="w"?rankOf(move.to):7-rankOf(move.to);
+    if((t==="n"||t==="b"||t==="q")&&relTo<relFrom&&!move.captured&&!wasAttacked&&!givesCheck) bias-=opening?72:15;
+    /* Captures, recaptures and checks: the moves a human looks at first.
+       This is also where the believable mistakes come from, grabbing a
+       pawn or giving a check that a tactic punishes. */
+    if(move.captured){
+      bias+=18+Math.min(46,capturedVal/18); plausible=true;
+      if(move.to===lastOppTo) bias+=42; /* recapture is automatic */
+      if(mat.diff>150) bias+=38;        /* trade when ahead */
+      else if(mat.diff<-150&&capturedVal<=VAL[t]+60) bias-=12;
+    }
+    if(givesCheck){ bias+=34; plausible=true; }
+    /* Attacking the enemy queen or rook with a cheaper piece. */
+    if(t!=="q"&&t!=="k"){
+      for(var es=0;es<64;es++){
+        var ep2=next.board[es];
+        if(!ep2||colorOf(ep2)!==enemy) continue;
+        if(typeOf(ep2)==="q"&&pieceAttacks(next.board,move.to,es)){ bias+=30; plausible=true; }
+        if(typeOf(ep2)==="r"&&t!=="r"&&pieceAttacks(next.board,move.to,es)){ bias+=17; plausible=true; }
+      }
+    }
+    /* Saving an attacked piece, or defending one. */
+    if(wasAttacked&&VAL[t]>=300){ bias+=45; plausible=true; }
+    hangingBefore.forEach(function(h){
+      if(h.sq!==move.from
+        &&attackersOf(next.board,h.sq,color).indexOf(move.to)>=0){
+        bias+=34; plausible=true;
+      }
+    });
+    if(move.promotion){
+      if(move.promotion==="q"){ bias+=36; plausible=true; }
+      else if(move.promotion==="n") bias+=givesCheck?6:-46;
+      else bias-=72;
+    }
+    /* Hanging pieces. A human notices a queen or rook left en prise and
+       usually a minor piece; a pawn or a minor piece attacked by a pawn
+       is the classic oversight, so those are only discouraged. */
+    var catastrophic=false;
+    if(movedHang){
+      var minAtt=minAttacker(next.board,move.to,enemy);
+      var net=capturedVal>=VAL[t]?0.25:1;
+      if(movedHang.value>=900) bias-=225*net;
+      else if(movedHang.value>=500) bias-=150*net;
+      else if(movedHang.value>=300) bias-=66*net;
+      else bias-=15*net;
+      if(movedHang.value>=500&&capturedVal<movedHang.value-120
+        &&(!movedHang.defended||minAtt<=movedHang.value-200)){
+        catastrophic=true; /* queen/rook walked into capture for too little */
+      }
+    }
+    otherHang.forEach(function(h){
+      var damp=givesCheck?0.45:(capturedVal>=500?0.5:1);
+      if(h.value>=900){
+        bias-=175*damp;
+        var minAtt2=minAttacker(next.board,h.sq,enemy);
+        if((!h.defended||minAtt2<=320)&&!givesCheck&&capturedVal<500){
+          catastrophic=true; /* ignoring an attacked queen */
+        }
+      }
+      else if(h.value>=500) bias-=95*damp;
+      else if(h.value>=300) bias-=34*damp;
+      else bias-=8*damp;
+    });
+    /* Repeating when winning is a human leak; when losing it is a plan. */
+    var key=positionKey(next), seen=0;
+    app.keys.forEach(function(k){ if(k===key) seen++; });
+    if(seen>=2) bias+=mat.diff>200?-85:(mat.diff<-200?42:-18);
+    /* Stalemating a won game: engine score mostly prevents it, bias helps. */
+    if(!givesCheck&&mat.diff>250&&genLegal(next).length===0) bias-=220;
+    if(t==="p"&&state.full>28&&!endgame) bias+=16; /* late game: pawns want to run */
+    /* How the position looks right after the move, before the opponent's
+       reply. This shallow view is what the bot chooses by, which is why it
+       grabs pawns, gives pointless checks and misses forks like a person;
+       the engine score only caps how much a move may give away. */
+    var staticScore=clampScore(color==="w"?evaluate(next.board):-evaluate(next.board));
+    s._human={bias:bias,catastrophic:catastrophic,plausible:plausible||bias>=-5,
+      givesCheck:givesCheck,capturedVal:capturedVal,endgame:endgame,opening:opening,
+      staticScore:staticScore};
+  });
+  return {material:mat,enemyHanging:enemyHanging,endgame:endgame,opening:opening};
+}
+function chooseBeginnerMove(state){
+  var scored=rootScores(state,2);
+  var best=scored[0], bestScore=best.score;
+  if(bestScore>MATE-1000) return best.move; /* mate is mate, even at 500 */
+  var ctx=annotateHumanMoves(state,scored);
+  scored.forEach(function(s){ s._loss=Math.max(0,clampScore(bestScore)-clampScore(s.score)); });
+  /* Punish a hanging queen or rook. A 500 who is shown a free queen takes
+     it; the sample that prompted this retune was a queen hung to a knight,
+     and the bot must not politely decline. Only a sound capture counts:
+     near-best by engine score, and not walking into a bigger loss. */
+  var majorCaps=scored.filter(function(s){
+    if(!s.move.captured||s._human.catastrophic||s._loss>70) return false;
+    if(s.move.promotion&&s.move.promotion!=="q") return false;
+    var ct=typeOf(s.move.captured);
+    if(ct==="q") return true;
+    if(ct!=="r") return false;
+    return ctx.enemyHanging.some(function(h){return h.sq===s.move.to;})
+      ||VAL[typeOf(s.move.piece)]<500;
+  });
+  if(majorCaps.length) return majorCaps[0].move;
+  /* Opening book, while the book move is actually safe in this position. */
+  var historyUci=app.history.map(function(h){return uciOf(h.move);}).join(" ");
+  var book=OPENING_BOOK[historyUci];
+  if(book&&Math.random()<(state.full<=4?0.97:0.9)){
+    var options=[];
+    book.forEach(function(entry){
+      var cand=scored.filter(function(s){return uciOf(s.move)===entry[0];})[0];
+      if(cand&&!cand._human.catastrophic&&cand._loss<=210){
+        options.push({move:cand.move,weight:entry[1]});
+      }
+    });
+    if(options.length){
+      var total=options.reduce(function(sum,o){return sum+o.weight;},0);
+      var pick=Math.random()*total;
+      for(var i=0;i<options.length;i++){
+        pick-=options[i].weight;
+        if(pick<=0) return options[i].move;
+      }
+      return options[options.length-1].move;
+    }
+  }
+  /* Focus varies move to move, within one game's form. Most moves are
+     sensible, some drift positionally, a few miss a tactic. The cap is
+     what keeps a drift from becoming the old suicidal blunder: even the
+     rare oversight is a plausible-looking move giving away a minor piece
+     or the exchange, not the queen in the opening. */
+  var form=app.botForm||1;
+  /* A few times a game a 500 commits to a plan that looks right, a capture,
+     a check, an attack, developing, and simply does not see the tactic
+     against it. That missed-tactic move is where most of the rating points
+     leak, so it is modelled directly: plausible moves only, never a queen
+     or rook walked into capture, never in the opening or in check. */
+  if(state.full>6&&!inCheck(state,state.turn)&&Math.abs(bestScore)<350
+    &&Math.random()<0.21-0.05*form){
+    var missed=scored.filter(function(s){
+      return !s._human.catastrophic&&s._human.plausible
+        &&s._loss>=170&&s._loss<=460
+        &&!(s.move.promotion&&s.move.promotion!=="q");
+    });
+    if(missed.length){
+      var looks=missed.map(function(s){
+        return 0.72*s._human.staticScore+2*s._human.bias;
+      });
+      var topLook=Math.max.apply(null,looks);
+      var wts=looks.map(function(v){return Math.exp((v-topLook)/260);});
+      var wsum=wts.reduce(function(a,b){return a+b;},0);
+      var draw2=Math.random()*wsum;
+      for(var mi=0;mi<missed.length;mi++){
+        draw2-=wts[mi];
+        if(draw2<=0) return missed[mi].move;
+      }
+      return missed[missed.length-1].move;
+    }
+  }
+  var r=Math.random(), temperature, cap, oversight=false;
+  if(r<0.42){ temperature=255; cap=335; }
+  else if(r<0.78){ temperature=375; cap=505; }
+  else if(r<0.95){ temperature=515; cap=695; }
+  else { temperature=615; cap=870; oversight=true; }
+  temperature*=form;
+  cap*=1.35-0.35*form;
+  var inCheckNow=inCheck(state,state.turn);
+  if(inCheckNow){ cap=Math.min(cap,230); temperature*=0.8; }
+  if(state.full<=6) cap=Math.min(cap,175);
+  else if(state.full<=10) cap=Math.min(cap,260);
+  if(ctx.endgame){ cap+=35; temperature*=1.12; }
+  if(bestScore>=650) cap=Math.min(cap,140);       /* convert a won game */
+  else if(bestScore>=350) cap=Math.min(cap,300);  /* relax a little, not much */
+  if(bestScore<=-450) cap=Math.min(cap,300);      /* fight, do not collapse */
+  /* In a roughly equal position a 500 drifts most: quiet positional
+     choices and missed tactics are where the rating points leak. */
+  if(Math.abs(bestScore)<250&&state.full>6){ temperature*=1.28; cap+=85; }
+  if(oversight&&(state.full<=8||inCheckNow
+    ||bestScore>350||bestScore<-300)) oversight=false;
+  /* Humans promote to a queen. Underpromotion only when queening stalemates
+     (its engine score collapses) or a knight promotion gives check. */
+  var queenPromo=scored.filter(function(s){return s.move.promotion==="q";});
+  var allowUnder=!queenPromo.length||queenPromo[0]._loss>250;
+  var candidates=scored.filter(function(s){
+    if(s._human.catastrophic&&s._loss>70) return false; /* sound sacs survive */
+    if(s._loss>cap) return false;
+    if(oversight&&!s._human.plausible) return false;
+    if(bestScore>=350&&s.score<40) return false; /* do not throw the win away */
+    if(s.move.promotion&&s.move.promotion!=="q"&&!allowUnder
+      &&!(s.move.promotion==="n"&&s._human.givesCheck&&s._loss<=40)) return false;
+    return true;
+  });
+  if(!candidates.length){
+    candidates=scored.filter(function(s){return !s._human.catastrophic;});
+    if(!candidates.length) candidates=[best];
+  }
+  /* Sample among plausible moves by how they look to the bot: the static
+     position plus human bias. In check, and when converting a won game,
+     it calculates a little deeper, as people do. */
+  var perceived=candidates.map(function(s){
+    /* Bias counts double: at this level what a move looks like (a capture,
+       a check, developing, castling, or a piece left hanging) matters more
+       than fine positional value, and the sampling temperature is scaled
+       to match so choice among plausible moves stays humanly noisy. */
+    var look=0.72*s._human.staticScore+2*s._human.bias;
+    if(inCheckNow) look=0.5*look+0.5*clampScore(s.score);
+    else if(bestScore>=350) look+=0.45*clampScore(s.score);
+    return look;
+  });
+  if(bestScore>=350) temperature*=0.75;
+  var top=Math.max.apply(null,perceived);
+  var weights=perceived.map(function(p){return Math.exp((p-top)/temperature);});
+  var sum=weights.reduce(function(a,b){return a+b;},0);
+  var draw=Math.random()*sum;
+  for(var j=0;j<candidates.length;j++){
+    draw-=weights[j];
+    if(draw<=0) return candidates[j].move;
+  }
+  return candidates[candidates.length-1].move;
+}
 function chooseMochiMove(){
   var state=app.state;
   if(app.level==="coach"){
@@ -1217,23 +2071,7 @@ function chooseMochiMove(){
     var near=scores.filter(function(s){return best-s.score<=12;}).slice(0,3);
     return near[Math.floor(Math.random()*near.length)].move;
   }
-  /* Beginner around 400: decent moves, regular mistakes, sometimes hangs a piece. */
-  var scored=rootScores(state,2);
-  var bestScore=scored[0].score;
-  if(bestScore>MATE-10) return scored[0].move; /* takes mate in one */
-  var r=Math.random();
-  if(r<0.20){
-    var mistakes=scored.filter(function(s){
-      var loss=bestScore-s.score;
-      return loss>=110&&loss<=520;
-    });
-    if(mistakes.length) return mistakes[Math.floor(Math.random()*mistakes.length)].move;
-  }
-  if(r<0.60){
-    var decent=scored.filter(function(s){return bestScore-s.score<=90;}).slice(0,5);
-    return decent[Math.floor(Math.random()*decent.length)].move;
-  }
-  return scored[0].move;
+  return chooseBeginnerMove(state);
 }
 function scheduleMochi(playerRec){
   app.thinking=true;
@@ -1256,13 +2094,20 @@ function scheduleMochi(playerRec){
       msg+=' <span class="warn">You are in check. Get your king safe first: move it, block, or capture the attacker.</span>';
     } else {
       msg+=hangingWarningHtml(app.state,app.playerColor,"you");
-      if(msg.indexOf("Careful")<0&&app.history.length<16&&Math.random()<0.5){
+      /* Occasional memory reference, only when it is the actual lesson of
+         this position, so it does not become wallpaper. */
+      var focus=currentFocus();
+      if(msg.indexOf("Careful")>=0&&app.memoryGames.length
+        &&focus.tag.indexOf("hanging")===0&&Math.random()<0.6){
+        msg+=' <span class="tip">That is your current focus from recent games: '
+          +esc(focus.text)+"</span>";
+      } else if(msg.indexOf("Careful")<0&&app.history.length<16&&Math.random()<0.5){
         msg+=' <span class="tip">'+TIPS[Math.floor(Math.random()*TIPS.length)]+"</span>";
       }
     }
     setCoach("Your move",msg);
     render(); save();
-  },420);
+  },app.level==="coach"?420:520+Math.random()*620);
 }
 
 /* ---------- Controls ---------- */
@@ -1289,8 +2134,14 @@ $("colorWhite").addEventListener("click",function(){
 $("colorBlack").addEventListener("click",function(){
   if(app.playerColor!=="b") requestNewGame("b");
 });
-$("levelBeginner").addEventListener("click",function(){app.level="beginner";render();save();});
-$("levelCoach").addEventListener("click",function(){app.level="coach";render();save();});
+$("levelBeginner").addEventListener("click",function(){
+  app.level="beginner"; if(!app.history.length) app.ratedLevel="beginner";
+  render();save();
+});
+$("levelCoach").addEventListener("click",function(){
+  app.level="coach"; if(!app.history.length) app.ratedLevel="coach";
+  render();save();
+});
 $("flipBtn").addEventListener("click",function(){
   app.orientation=opp(app.orientation); render(); save();
   if(app.review) showReviewMove(app.reviewIndex);
@@ -1329,6 +2180,14 @@ $("undoBtn").addEventListener("click",function(){
     else if(app.result.winner===app.playerColor) app.tally.w=Math.max(0,app.tally.w-1);
     else app.tally.l=Math.max(0,app.tally.l-1);
     app.tallyApplied=false;
+  }
+  /* Undoing a finished game un-rates it: rating, history and the saved
+     game entry revert, so the resumed game counts once when it ends. */
+  if(app.result&&app.gameRated&&app.lastRatingChange
+    &&app.lastRatingChange.gameId===app.gameId&&app.lastRatingChange.ratingSnapshot){
+    app.rating=sanitizeRating(app.lastRatingChange.ratingSnapshot);
+    app.memoryGames=app.memoryGames.filter(function(g){return g.id!==app.gameId;});
+    app.gameRated=false; app.lastRatingChange=null;
   }
   app.result=null;
   /* Take back until it is the player's turn again, removing their last move too. */
@@ -1535,6 +2394,28 @@ function openReview(){
     $("accMochi").textContent=accMochi===null?"-":accMochi.toFixed(1);
     renderCounts($("countsYou"),countsFor(analysis,app.playerColor));
     renderCounts($("countsMochi"),countsFor(analysis,opp(app.playerColor)));
+    /* Save the review into memory: accuracy, counts, biggest moments and
+       weakness tags feed the progress panel and future coaching. */
+    var entry=memoryEntryFor(app.gameId);
+    if(entry){
+      entry.accuracy=accYou; entry.mochiAccuracy=accMochi;
+      entry.counts=countsFor(analysis,app.playerColor);
+      var mineAll=analysis.filter(function(a){return a.color===app.playerColor;});
+      var bb=mineAll.filter(function(a){return a.cls==="blunder"||a.cls==="mistake";})
+        .sort(function(a,b){return b.loss-a.loss;})[0];
+      var bm=mineAll.filter(function(a){return a.cls==="miss";})
+        .sort(function(a,b){return b.loss-a.loss;})[0];
+      entry.biggestBlunder=bb?moveLabel(bb)+" "+bb.playedSan+" (best was "+bb.bestSan+")":null;
+      entry.biggestMiss=bm?moveLabel(bm)+" "+bm.playedSan+" (best was "+bm.bestSan+")":null;
+      entry.weaknessCounts=weaknessCountsFromAnalysis(analysis);
+      save(); renderMemory();
+    }
+    $("reviewRating").textContent=app.rating.current;
+    $("reviewRatingSub").textContent=(app.lastRatingChange
+      &&app.lastRatingChange.gameId===app.gameId)
+      ?"Your rating ("+(app.lastRatingChange.change>=0?"+":"")
+        +app.lastRatingChange.change+" this game)"
+      :"Your rating";
     renderEvalGraph(analysis);
     /* Key moments: your biggest losses, plus your best material-winning move. */
     var mine=analysis.filter(function(a){return a.color===app.playerColor;});
@@ -1670,9 +2551,10 @@ function buildShareText(){
     "",
     "Date: "+dateText,
     "Harsha played: "+harshaColor,
-    "Mochi level: "+(app.level==="coach"?"Coach":"Beginner, about 400"),
+    "Mochi level: "+(app.level==="coach"?"Coach, about 1200":"Beginner, about 500 (human)"),
     "Result/status: "+resultStatusText(),
-    "Tally so far: Harsha "+app.tally.w+" won, "+app.tally.d+" drawn, "+app.tally.l+" lost",
+    "Tally so far: Harsha "+app.tally.w+" won, "+app.tally.d+" drawn, "+app.tally.l+" lost"
+  ].concat(memorySummaryText()).concat([
     "",
     "Moves (PGN):",
     '[Event "Chess with Mochi"]',
@@ -1685,7 +2567,7 @@ function buildShareText(){
     "",
     (app.result?"Final FEN: ":"Current FEN: ")+stateToFEN(app.state),
     ""
-  ];
+  ]);
   if(app.review&&app.review.length){
     var accYou=avgAccuracy(app.review,app.playerColor);
     var accMochi=avgAccuracy(app.review,opp(app.playerColor));
@@ -1706,6 +2588,14 @@ function buildShareText(){
     lines.push("Game review: "+(analyzing
       ?"analysis was still running when this was shared, so no review summary is included yet."
       :"not run yet, so no accuracy or classification summary is included."));
+  }
+  if(app.includeMemoryInShare){
+    lines.push("");
+    lines.push("Mochi, please keep this memory code as my backup. "
+      +"I can paste it back into the page to restore rating and history.");
+    lines.push("-----BEGIN MOCHI MEMORY CODE-----");
+    lines.push(exportMemoryCode());
+    lines.push("-----END MOCHI MEMORY CODE-----");
   }
   return lines.join("\n");
 }
@@ -1796,6 +2686,278 @@ $("shareCloseBtn").addEventListener("click",function(){
 });
 $("shareOverlay").addEventListener("click",function(event){
   if(event.target===$("shareOverlay")) $("shareOverlay").className="share-overlay";
+});
+
+/* ---------- Export / import memory code (no server, no tokens) ---------- */
+function memoryChecksum(text){
+  var hash=0x811c9dc5;
+  for(var i=0;i<text.length;i++){
+    hash^=text.charCodeAt(i);
+    hash=(hash*0x01000193)>>>0;
+  }
+  return ("0000000"+hash.toString(16)).slice(-8);
+}
+function b64EncodeUtf8(text){
+  return btoa(unescape(encodeURIComponent(text)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64DecodeUtf8(code){
+  var b64=code.replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4) b64+="=";
+  return decodeURIComponent(escape(atob(b64)));
+}
+function buildMemoryExport(){
+  var focus=currentFocus();
+  var payload={
+    kind:"chess-with-mochi-memory",version:1,
+    exportedAt:new Date().toISOString(),
+    rating:app.rating,tally:app.tally,games:app.memoryGames,
+    weaknesses:aggregateWeaknesses(),
+    focus:{tag:focus.tag,label:focus.label,text:focus.text},
+    settings:{playerColor:app.playerColor,level:app.level,
+      orientation:app.orientation,includeMemoryInShare:app.includeMemoryInShare},
+    currentGame:(app.history.length||app.result)?{
+      moves:app.history.map(function(h){
+        return {from:h.move.from,to:h.move.to,promotion:h.move.promotion};
+      }),
+      playerColor:app.playerColor,level:app.level,orientation:app.orientation,
+      result:app.result,tallyApplied:app.tallyApplied,botForm:app.botForm,
+      gameId:app.gameId,gameRated:app.gameRated,ratedLevel:app.ratedLevel
+    }:null
+  };
+  payload.checksum=memoryChecksum(JSON.stringify(payload));
+  return payload;
+}
+function exportMemoryCode(){
+  return "MOCHI1."+b64EncodeUtf8(JSON.stringify(buildMemoryExport()));
+}
+function parseMemoryCode(text){
+  var raw=String(text||"").trim();
+  if(!raw) throw new Error("Paste a memory code first, or choose a memory file.");
+  /* Allow pasting the whole share text: pull the marked block out. */
+  var block=raw.match(/BEGIN MOCHI MEMORY CODE-----\s*([A-Za-z0-9._-]+)\s*-----END/);
+  if(block) raw=block[1];
+  var payload;
+  try{
+    if(raw.indexOf("MOCHI1.")===0) payload=JSON.parse(b64DecodeUtf8(raw.slice(7)));
+    else payload=JSON.parse(raw);
+  }catch(e){
+    throw new Error("That does not look like a memory code. Check you copied the whole thing.");
+  }
+  if(!payload||payload.kind!=="chess-with-mochi-memory"){
+    throw new Error("That code is not a Chess with Mochi memory code.");
+  }
+  if(payload.version!==1){
+    throw new Error("That memory code is version "+payload.version
+      +", and this page reads version 1.");
+  }
+  var checksum=payload.checksum;
+  delete payload.checksum;
+  if(!checksum||memoryChecksum(JSON.stringify(payload))!==checksum){
+    throw new Error("Checksum mismatch: the code looks damaged or incomplete. Copy it again in full.");
+  }
+  payload.rating=sanitizeRating(payload.rating);
+  payload.games=sanitizeGames(payload.games);
+  payload.tally=payload.tally&&typeof payload.tally==="object"
+    ?{w:Math.max(0,payload.tally.w|0),d:Math.max(0,payload.tally.d|0),
+      l:Math.max(0,payload.tally.l|0)}:{w:0,d:0,l:0};
+  return payload;
+}
+function gamesWdl(games){
+  var out={w:0,d:0,l:0};
+  games.forEach(function(g){
+    if(g.result==="win") out.w++; else if(g.result==="draw") out.d++; else out.l++;
+  });
+  return out;
+}
+/* Replay merged games from 400 so rating, peak and history agree with the
+   history actually kept, whichever device each game was played on. */
+function recalculateRating(games){
+  var sorted=games.slice().sort(function(a,b){
+    return String(a.date).localeCompare(String(b.date));
+  });
+  var rating=defaultRating();
+  sorted.forEach(function(g){
+    var before=rating.current;
+    var upd=eloUpdate(before,g.oppRating||500,
+      typeof g.score==="number"?g.score:(g.result==="win"?1:(g.result==="draw"?0.5:0)),
+      rating.games);
+    g.ratingBefore=before; g.ratingAfter=upd.after; g.ratingChange=upd.change;
+    rating.current=upd.after;
+    rating.peak=Math.max(rating.peak,upd.after);
+    rating.games++;
+    if(g.result==="win") rating.wins++;
+    else if(g.result==="draw") rating.draws++;
+    else rating.losses++;
+    rating.history.push({date:g.date,rating:upd.after,change:upd.change,result:g.result});
+  });
+  return {rating:rating,games:sorted};
+}
+function applyImportedCurrentGame(cg){
+  if(!cg) return;
+  app.playerColor=cg.playerColor==="b"?"b":"w";
+  app.level=cg.level==="coach"?"coach":"beginner";
+  app.orientation=cg.orientation==="b"?"b":app.playerColor;
+  app.state=initialState(); app.history=[]; app.keys=[positionKey(app.state)];
+  (cg.moves||[]).forEach(function(mv){
+    var legal=genLegal(app.state);
+    var move=legal.filter(function(m){
+      return m.from===mv.from&&m.to===mv.to&&(m.promotion||null)===(mv.promotion||null);
+    })[0];
+    if(!move) return;
+    app.history.push({move:move,san:moveToSAN(app.state,move,legal),color:app.state.turn});
+    app.state=applyMove(app.state,move);
+    app.keys.push(positionKey(app.state));
+  });
+  app.result=cg.result||null;
+  app.tallyApplied=!!cg.tallyApplied;
+  app.botForm=(typeof cg.botForm==="number"&&cg.botForm>0.5&&cg.botForm<1.6)?cg.botForm:1;
+  app.gameId=cg.gameId?String(cg.gameId)
+    :"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  app.gameRated=!!cg.gameRated;
+  app.ratedLevel=cg.ratedLevel==="coach"?"coach":app.level;
+  app.selected=null; app.hintMove=null; app.review=null;
+  $("review").className=""; $("review").style.display="none";
+}
+function mergeImportedMemory(imported){
+  var byKey={};
+  function keyOf(g){ return g.id||(g.date+"|"+g.pgn); }
+  app.memoryGames.forEach(function(g){ byKey[keyOf(g)]=g; });
+  var added=0;
+  imported.games.forEach(function(g){
+    var key=keyOf(g);
+    if(!byKey[key]){ byKey[key]=g; added++; }
+    else if(typeof g.accuracy==="number"&&typeof byKey[key].accuracy!=="number"){
+      byKey[key]=g; /* same game, but the imported copy has the review */
+    }
+  });
+  var merged=Object.keys(byKey).map(function(k){return byKey[k];});
+  var residualNow=gamesWdl(app.memoryGames), residualImp=gamesWdl(imported.games);
+  var mergedWdl=gamesWdl(merged);
+  app.tally={
+    w:mergedWdl.w+Math.max(Math.max(0,app.tally.w-residualNow.w),
+      Math.max(0,imported.tally.w-residualImp.w)),
+    d:mergedWdl.d+Math.max(Math.max(0,app.tally.d-residualNow.d),
+      Math.max(0,imported.tally.d-residualImp.d)),
+    l:mergedWdl.l+Math.max(Math.max(0,app.tally.l-residualNow.l),
+      Math.max(0,imported.tally.l-residualImp.l))
+  };
+  if(merged.length){
+    var recalc=recalculateRating(merged);
+    app.rating=recalc.rating; app.memoryGames=recalc.games.slice(-200);
+  }
+  return added;
+}
+function replaceImportedMemory(imported){
+  app.rating=imported.rating;
+  app.tally=imported.tally;
+  app.memoryGames=imported.games;
+  if(imported.settings){
+    app.includeMemoryInShare=!!imported.settings.includeMemoryInShare;
+  }
+  app.lastRatingChange=null;
+  if(imported.currentGame) applyImportedCurrentGame(imported.currentGame);
+}
+var pendingImport=null;
+function setImportStatus(text){
+  $("importStatus").textContent=text;
+}
+$("exportMemoryBtn").addEventListener("click",function(){
+  var code=exportMemoryCode();
+  var blob=new Blob([code+"\n"],{type:"text/plain"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download="chess-with-mochi-memory.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+  copyShareText(code,$("exportMemoryBtn"));
+});
+$("importMemoryBtn").addEventListener("click",function(){
+  pendingImport=null;
+  $("importMergeBtn").disabled=true;
+  $("importReplaceBtn").disabled=true;
+  setImportStatus("");
+  $("importOverlay").className="share-overlay show";
+  setTimeout(function(){$("importText").focus();},30);
+});
+$("importCloseBtn").addEventListener("click",function(){
+  $("importOverlay").className="share-overlay";
+});
+$("importFile").addEventListener("change",function(event){
+  var file=event.target.files&&event.target.files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    $("importText").value=String(reader.result||"");
+    $("importPreviewBtn").click();
+  };
+  reader.onerror=function(){ setImportStatus("Could not read that file. Paste the code instead."); };
+  reader.readAsText(file);
+});
+$("importPreviewBtn").addEventListener("click",function(){
+  try{
+    pendingImport=parseMemoryCode($("importText").value);
+    var when=pendingImport.exportedAt?new Date(pendingImport.exportedAt):null;
+    var dateText=when&&!isNaN(when)?when.toLocaleString(undefined,
+      {month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"unknown date";
+    setImportStatus("Memory from "+dateText+": rating "+pendingImport.rating.current
+      +" (peak "+pendingImport.rating.peak+"), "+pendingImport.games.length
+      +" saved games, tally "+pendingImport.tally.w+"W "+pendingImport.tally.d
+      +"D "+pendingImport.tally.l+"L"
+      +(pendingImport.currentGame?", plus a saved current game":"")
+      +". Merge adds new games without duplicates and recalculates your rating. "
+      +"Replace overwrites rating, tally and saved games"
+      +(pendingImport.currentGame?" and loads its current game":"")+".");
+    $("importMergeBtn").disabled=false;
+    $("importReplaceBtn").disabled=false;
+  }catch(e){
+    pendingImport=null;
+    $("importMergeBtn").disabled=true;
+    $("importReplaceBtn").disabled=true;
+    setImportStatus(e.message);
+  }
+});
+$("importMergeBtn").addEventListener("click",function(){
+  if(!pendingImport) return;
+  var added=mergeImportedMemory(pendingImport);
+  pendingImport=null;
+  $("importMergeBtn").disabled=true; $("importReplaceBtn").disabled=true;
+  save(); render();
+  setImportStatus("Merged. "+added+" new game"+(added===1?"":"s")
+    +" added, rating recalculated to "+app.rating.current
+    +" from "+app.memoryGames.length+" saved games. Nothing was duplicated.");
+});
+$("importReplaceBtn").addEventListener("click",function(){
+  if(!pendingImport) return;
+  replaceImportedMemory(pendingImport);
+  pendingImport=null;
+  $("importMergeBtn").disabled=true; $("importReplaceBtn").disabled=true;
+  save(); render();
+  if(app.result) finishGame(app.result);
+  else if(app.history.length&&app.state.turn!==app.playerColor) scheduleMochi(null);
+  setImportStatus("Replaced. Rating "+app.rating.current+", "
+    +app.memoryGames.length+" saved games. Your progress panel now shows the imported memory.");
+});
+$("includeMemoryShareBtn").addEventListener("click",function(){
+  app.includeMemoryInShare=!app.includeMemoryInShare;
+  save(); render();
+});
+$("clearMemoryBtn").addEventListener("click",function(){
+  $("clearMemoryConfirm").className="confirm-strip show";
+});
+$("clearMemoryNo").addEventListener("click",function(){
+  $("clearMemoryConfirm").className="confirm-strip";
+});
+$("clearMemoryYes").addEventListener("click",function(){
+  app.rating=defaultRating();
+  app.memoryGames=[];
+  app.tally={w:0,d:0,l:0};
+  app.lastRatingChange=null;
+  if(app.result) app.gameRated=true; /* finished game stays finished, unrated now */
+  $("clearMemoryConfirm").className="confirm-strip";
+  save(); render();
+  setCoach(null,"Memory cleared. Rating back to 400, saved games gone. "
+    +"Your current game is still here.");
 });
 
 /* ---------- Boot ---------- */
