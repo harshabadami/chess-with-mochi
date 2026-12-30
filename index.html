@@ -57,6 +57,18 @@
   button.btn{font:inherit;font-size:15px;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;cursor:pointer;min-height:44px}
   button.btn:hover{border-color:var(--accent)}
   button.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.btn.share{background:var(--sage);border-color:var(--sage);color:#fff7ee;font-weight:800}
+  @media (prefers-color-scheme: dark){button.btn.share{color:#1d130c}}
+  button.btn.share:hover{filter:brightness(1.07)}
+  .share-toast{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:80;background:var(--ink);color:var(--panel);border-radius:999px;padding:12px 18px;font-weight:700;font-size:15px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
+  .share-toast.show{opacity:1;transform:translate(-50%,0)}
+  .share-overlay{position:fixed;inset:0;background:rgba(20,10,4,.55);display:none;place-items:center;z-index:70;padding:16px}
+  .share-overlay.show{display:grid}
+  .share-box{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px;box-shadow:var(--shadow);max-width:620px;width:100%}
+  .share-box h2{margin:0 0 6px;font-size:20px}
+  .share-box p{color:var(--muted);line-height:1.5;margin:0 0 12px}
+  .share-box textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px}
+  .share-box .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
   button.btn:disabled{opacity:.45;cursor:not-allowed}
   button.btn.danger-armed{background:var(--bad);border-color:var(--bad);color:#fff}
   button:focus-visible,.seg button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -208,6 +220,7 @@
       </div>
     </div>
     <div class="spacer"></div>
+    <button class="btn share share-mochi-btn" type="button">Share with Mochi</button>
     <button class="btn" id="flipBtn">Flip board</button>
     <button class="btn primary" id="newBtn">New game</button>
   </div>
@@ -249,6 +262,7 @@
         <p id="resultText"></p>
         <div class="row">
           <button class="btn primary" id="reviewBtn2">Review this game</button>
+          <button class="btn share share-mochi-btn" type="button">Share with Mochi</button>
           <button class="btn" id="rematchBtn">Rematch</button>
           <button class="btn" id="swapBtn">Play as the other color</button>
         </div>
@@ -259,6 +273,7 @@
       <div class="card">
         <h2>While you play</h2>
         <div class="actions">
+          <button class="btn share share-mochi-btn wide" type="button">Share game with Mochi</button>
           <button class="btn" id="hintBtn">Hint</button>
           <button class="btn" id="undoBtn">Undo round</button>
           <button class="btn" id="resignBtn">Resign</button>
@@ -281,6 +296,7 @@
     <div class="card">
       <h2 class="title">Game review</h2>
       <p class="sub" id="reviewSub">Every move checked by the engine, in plain language.</p>
+      <p style="margin:0 0 14px"><button class="btn share share-mochi-btn" type="button">Share game and review with Mochi</button></p>
       <div class="progress-wrap" id="progressWrap">
         <p style="margin:0 0 6px" id="progressText">Analyzing...</p>
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
@@ -332,6 +348,7 @@
               <span class="pos" id="reviewPos"></span>
             </div>
             <div class="review-nav">
+              <button class="btn share share-mochi-btn" type="button">Share with Mochi</button>
               <button class="btn primary" id="rematchBtn2">Rematch</button>
               <button class="btn" id="closeReviewBtn">Back to board</button>
             </div>
@@ -345,6 +362,20 @@
     <p>Your game and tally save in this browser, so you can close the tab and come back. Works offline after it loads.</p>
     <p>Want this on GitHub Pages? <button id="downloadBtn">Download this page as index.html</button> then put that one file in a repo and turn on Pages. No server, no build step.</p>
   </footer>
+</div>
+
+<div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
+
+<div class="share-overlay" id="shareOverlay" role="dialog" aria-modal="true" aria-label="Copy game to share with Mochi">
+  <div class="share-box">
+    <h2>Share with Mochi</h2>
+    <p>Copy this text and paste it into your chat with Mochi. Nothing is sent automatically, you choose where it goes.</p>
+    <textarea id="shareText" readonly aria-label="Game text to copy"></textarea>
+    <div class="row">
+      <button class="btn" id="shareCloseBtn" type="button">Close</button>
+      <button class="btn share" id="shareCopyBtn" type="button">Copy game</button>
+    </div>
+  </div>
 </div>
 
 <div class="promo-overlay" id="promoOverlay" role="dialog" aria-modal="true" aria-label="Choose promotion piece">
@@ -1552,6 +1583,219 @@ $("nextBtn").addEventListener("click",function(){showReviewMove(app.reviewIndex+
 $("closeReviewBtn").addEventListener("click",function(){
   $("review").style.display="none"; $("review").className="";
   window.scrollTo({top:0,behavior:"smooth"});
+});
+
+/* ---------- Share with Mochi ---------- */
+function stateToFEN(state){
+  var rows=[];
+  for(var r=7;r>=0;r--){
+    var row="",empty=0;
+    for(var f=0;f<8;f++){
+      var p=state.board[r*8+f];
+      if(!p){empty++;}
+      else{
+        if(empty){row+=empty;empty=0;}
+        row+=p;
+      }
+    }
+    if(empty) row+=empty;
+    rows.push(row);
+  }
+  var castling=(state.castling.K?"K":"")+(state.castling.Q?"Q":"")
+    +(state.castling.k?"k":"")+(state.castling.q?"q":"");
+  return rows.join("/")+" "+state.turn+" "+(castling||"-")+" "
+    +(state.ep===null?"-":sqName(state.ep))+" "+state.half+" "+state.full;
+}
+function pgnResultToken(){
+  if(!app.result) return "*";
+  if(!app.result.winner) return "1/2-1/2";
+  return app.result.winner==="w"?"1-0":"0-1";
+}
+function resultStatusText(){
+  if(!app.result){
+    var turnName=app.state.turn===app.playerColor?"Harsha to move":"Mochi to move";
+    return "In progress after "+app.history.length+" half-move"
+      +(app.history.length===1?"":"s")+" ("+turnName+(app.thinking?", Mochi is thinking":"")+")";
+  }
+  var r=app.result;
+  var outcome=!r.winner?"Draw":(r.winner===app.playerColor?"Harsha won":"Mochi won");
+  var reason={
+    checkmate:"checkmate",resign:"resignation",stalemate:"stalemate",
+    repetition:"threefold repetition",fifty:"fifty-move rule",
+    insufficient:"insufficient material"
+  }[r.type]||r.type;
+  return outcome+" by "+reason+" ("+pgnResultToken()+")";
+}
+function pgnMoveText(){
+  if(!app.history.length) return "(no moves yet)";
+  var parts=[];
+  for(var i=0;i<app.history.length;i+=2){
+    var part=(i/2+1)+". "+app.history[i].san;
+    if(app.history[i+1]) part+=" "+app.history[i+1].san;
+    parts.push(part);
+  }
+  return parts.join(" ")+" "+pgnResultToken();
+}
+function countsText(counts){
+  return CLASSES.map(function(c){return c.label+" "+counts[c.id];}).join(", ");
+}
+function biggestOfClass(clsId){
+  if(!app.review) return null;
+  var mine=app.review.filter(function(a){
+    return a.color===app.playerColor&&a.cls===clsId;
+  }).sort(function(a,b){return b.loss-a.loss;});
+  return mine.length?mine[0]:null;
+}
+function keyMomentShareText(label,a){
+  if(!a) return label+": none";
+  return label+": "+moveLabel(a)+" "+a.playedSan
+    +" (best was "+a.bestSan+", eval "+fmtEval(a.evalBeforeWhite)
+    +" to "+fmtEval(a.evalAfterWhite)+"). "+reviewExplanation(a);
+}
+function buildShareText(){
+  var now=new Date();
+  var dateText;
+  try{
+    dateText=now.toLocaleString(undefined,{
+      weekday:"short",year:"numeric",month:"short",day:"numeric",
+      hour:"numeric",minute:"2-digit"
+    })+" ("+Intl.DateTimeFormat().resolvedOptions().timeZone+")";
+  }catch(e){ dateText=now.toString(); }
+  var pgnDate=now.getFullYear()+"."
+    +String(now.getMonth()+1).padStart(2,"0")+"."
+    +String(now.getDate()).padStart(2,"0");
+  var harshaColor=app.playerColor==="w"?"White":"Black";
+  var lines=[
+    "Hi Mochi, here is my Chess with Mochi game. Please look at how I played and coach me on what to fix next.",
+    "",
+    "Date: "+dateText,
+    "Harsha played: "+harshaColor,
+    "Mochi level: "+(app.level==="coach"?"Coach":"Beginner, about 400"),
+    "Result/status: "+resultStatusText(),
+    "Tally so far: Harsha "+app.tally.w+" won, "+app.tally.d+" drawn, "+app.tally.l+" lost",
+    "",
+    "Moves (PGN):",
+    '[Event "Chess with Mochi"]',
+    '[Date "'+pgnDate+'"]',
+    '[White "'+(app.playerColor==="w"?"Harsha":"Mochi")+'"]',
+    '[Black "'+(app.playerColor==="b"?"Harsha":"Mochi")+'"]',
+    '[Result "'+pgnResultToken()+'"]',
+    "",
+    pgnMoveText(),
+    "",
+    (app.result?"Final FEN: ":"Current FEN: ")+stateToFEN(app.state),
+    ""
+  ];
+  if(app.review&&app.review.length){
+    var accYou=avgAccuracy(app.review,app.playerColor);
+    var accMochi=avgAccuracy(app.review,opp(app.playerColor));
+    lines.push("Game review:");
+    lines.push("Harsha accuracy: "+(accYou===null?"not available":accYou.toFixed(1)+"%"));
+    lines.push("Mochi accuracy: "+(accMochi===null?"not available":accMochi.toFixed(1)+"%"));
+    lines.push("Harsha move classifications: "
+      +countsText(countsFor(app.review,app.playerColor)));
+    lines.push("Mochi move classifications: "
+      +countsText(countsFor(app.review,opp(app.playerColor))));
+    lines.push(keyMomentShareText("Biggest blunder by Harsha",biggestOfClass("blunder")));
+    if(!biggestOfClass("blunder")&&biggestOfClass("mistake")){
+      lines.push(keyMomentShareText("Biggest mistake by Harsha",biggestOfClass("mistake")));
+    }
+    lines.push(keyMomentShareText("Biggest miss by Harsha",biggestOfClass("miss")));
+  } else {
+    var analyzing=$("progressWrap")&&$("progressWrap").className.indexOf("show")>=0;
+    lines.push("Game review: "+(analyzing
+      ?"analysis was still running when this was shared, so no review summary is included yet."
+      :"not run yet, so no accuracy or classification summary is included."));
+  }
+  return lines.join("\n");
+}
+var shareFeedbackTimer=null;
+function showShareFeedback(message,button){
+  var toast=$("shareToast");
+  toast.textContent=message;
+  toast.className="share-toast show";
+  if(button){
+    if(!button.getAttribute("data-label")){
+      button.setAttribute("data-label",button.textContent);
+    }
+    button.textContent=message.indexOf("Copied")===0?"Copied. Paste it to Mochi"
+      :message.indexOf("Shared")===0?"Shared"
+      :message.indexOf("Share cancelled")===0?"Share cancelled"
+      :"Copy the text below";
+  }
+  clearTimeout(shareFeedbackTimer);
+  shareFeedbackTimer=setTimeout(function(){
+    toast.className="share-toast";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-label]"),function(b){
+      var label=b.getAttribute("data-label");
+      if(label) b.textContent=label;
+    });
+  },3600);
+}
+function copyTextFallback(text){
+  var ta=document.createElement("textarea");
+  ta.value=text;
+  ta.setAttribute("readonly","");
+  ta.style.position="fixed";ta.style.top="-9999px";ta.style.opacity="0";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0,text.length);
+  var ok=false;
+  try{ok=document.execCommand("copy");}catch(e){ok=false;}
+  ta.remove();
+  return ok;
+}
+function copyShareText(text,button){
+  function copied(){
+    showShareFeedback("Copied. Paste it into your chat with Mochi.",button);
+  }
+  function manual(){
+    $("shareText").value=text;
+    $("shareOverlay").className="share-overlay show";
+    setTimeout(function(){
+      $("shareText").focus();
+      $("shareText").select();
+    },30);
+    showShareFeedback("Copy the game text, then paste it to Mochi.",button);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(copied,function(){
+      if(copyTextFallback(text)) copied(); else manual();
+    });
+  } else if(copyTextFallback(text)){
+    copied();
+  } else {
+    manual();
+  }
+}
+function shareWithMochi(button){
+  var text=buildShareText();
+  var payload={title:"Chess with Mochi game",text:text};
+  if(navigator.share&&(!navigator.canShare||navigator.canShare(payload))){
+    navigator.share(payload).then(function(){
+      showShareFeedback("Shared. Mochi can read your game there.",button);
+    },function(err){
+      if(err&&err.name==="AbortError"){
+        showShareFeedback("Share cancelled. Your game was not sent.",button);
+      } else {
+        copyShareText(text,button);
+      }
+    });
+  } else {
+    copyShareText(text,button);
+  }
+}
+Array.prototype.forEach.call(document.querySelectorAll(".share-mochi-btn"),function(btn){
+  btn.addEventListener("click",function(){shareWithMochi(btn);});
+});
+$("shareCopyBtn").addEventListener("click",function(){
+  copyShareText($("shareText").value||buildShareText(),$("shareCopyBtn"));
+});
+$("shareCloseBtn").addEventListener("click",function(){
+  $("shareOverlay").className="share-overlay";
+});
+$("shareOverlay").addEventListener("click",function(event){
+  if(event.target===$("shareOverlay")) $("shareOverlay").className="share-overlay";
 });
 
 /* ---------- Boot ---------- */
